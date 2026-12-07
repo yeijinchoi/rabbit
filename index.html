@@ -233,7 +233,7 @@ input, textarea { caret-color: var(--color-accent); }
 .banner.error { background: #f9e4e1; border-color: #eab9b3; color: #6f1f19; }
 .banner.ok { background: #e4f0e8; border-color: #bcd9c6; color: #1d4a32; }
 .banner.info { background: var(--color-text); color: var(--paper-0); border-color: var(--color-rule-strong); }
-.banner button { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; min-height: 32px; color: inherit; }
+.banner button { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; min-height: 44px; color: inherit; }
 
 /* ---------- 책장 + 열람 패널 ---------- */
 .shelf-area { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: var(--space-8); align-items: start; }
@@ -612,7 +612,7 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
     </div>
 
     <footer class="foot no-print">
-      <span id="footNote">기록은 이 기기의 브라우저에만 저장돼요. 기기를 바꾸기 전에 <b>설정 → 파일로 저장</b>으로 백업하세요.</span>
+      <span id="footNote"><b>구글 시트가 아직 연결되지 않았어요.</b> 선생님이 <b>index.html</b> 맨 위 '학교 설정'에 시트 주소를 넣으면 학번으로 저장돼요. 그전까지 적은 기록은 이 기기에만 남아요.</span>
       <span>책 정보 · 예스24 / 국립중앙도서관 / 도서관 정보나루</span>
     </footer>
   </div>
@@ -1944,6 +1944,7 @@ $("#loginForm").addEventListener("submit", loginSubmit);
 $("#syncNow").addEventListener("click", () => { pushCloud(); syncText(); });
 $("#logoutBtn").addEventListener("click", logoutCloud);
 document.addEventListener("click", (e) => { if (e.target.id === "retrySave") { $("#banner").hidden = true; pushCloud(); } });
+document.addEventListener("click", (e) => { if (e.target.id === "closeBanner") $("#banner").hidden = true; });
 window.addEventListener("beforeunload", (e) => { if (cloud.on && (cloud.dirty || cloud.busy)) { pushCloud(); e.preventDefault(); e.returnValue = ""; } });
 let resizeTimer, lastW = innerWidth;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (innerWidth !== lastW) { lastW = innerWidth; renderShelf(); } }, 150); });
@@ -1954,6 +1955,7 @@ $("#f-status").innerHTML = CONFIG.statuses.map((s) => `<option value="${s.id}">$
 load();
 if (cloud.on) startCloud();
 else if (!storageOk) showBanner("warn", "이 브라우저에서는 기록이 저장되지 않을 수 있어요. 일반 창(시크릿 창 아님)에서 열어 주세요.");
+else showBanner("warn", `<span><b>설치가 아직 끝나지 않았어요.</b> 구글 시트 주소를 '학교 설정'에 넣어 주세요. '처음 설정하기' 안내서 4단계를 보세요.</span><button type="button" id="closeBanner">닫기</button>`);   // 시트 주소 빈칸 = 설치 중
 render();
 if (hashPage()) showPage(hashPage());
 </script>

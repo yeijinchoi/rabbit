@@ -37,6 +37,7 @@ function doPost(e) {
       case "resume": return out(resume(req));
       case "save": return out(saveData(req));
       case "logout": return out(logout(req));
+      case "search": return out(search(req));
       default: return out({ ok: false, error: "bad_request" });
     }
   } catch (err) {
@@ -94,6 +95,33 @@ function logout(req) {
     if (row) raw.getRange(row, 4, 1, 2).clearContent();
     return { ok: true };
   });
+}
+
+/* ===== 예스24 책 찾기 =====
+ * 예스24 인증키는 이 파일에 적지 말고 '프로젝트 설정(톱니바퀴) → 스크립트 속성'에
+ * 이름 YES24_API_KEY 로 넣어 주세요. (사이트 코드에 넣으면 누구나 볼 수 있어요)
+ * 들어온 학생만 쓸 수 있고, 학생 화면에는 책 정보만 돌려줘요. */
+const YES24_URL = "https://apis.yes24.com/v1/goods/itemList";
+function search(req) {
+  const key = PropertiesService.getScriptProperties().getProperty("YES24_API_KEY");
+  if (!key) return { ok: false, error: "no_key" };
+  const q = String(req.q || "").trim().slice(0, 100);
+  if (!q) return { ok: false, error: "bad_request" };
+  if (!checkToken(sheet(RAW, RAW_H), req)) return { ok: false, error: "expired" };
+  const url = YES24_URL + "?query=" + encodeURIComponent(q) + "&category=BOOK&pageSize=12&detail=Y";
+  const res = UrlFetchApp.fetch(url, { headers: { "X-Api-Key": key }, muteHttpExceptions: true });
+  let body;
+  try { body = JSON.parse(res.getContentText()); } catch (err) { return { ok: false, error: "search_fail" }; }
+  if (res.getResponseCode() !== 200 || !body.success) return { ok: false, error: "search_fail", detail: String(body.errorCode || res.getResponseCode()) };
+  const items = (body.data && body.data.items) || [];
+  return {
+    ok: true,
+    list: items.filter((b) => b.adultYn !== "Y").map((b) => ({
+      title: String(b.title || ""), author: String(b.author || ""), publisher: String(b.publisher || ""),
+      year: String(b.publishDate || "").slice(0, 4), isbn: String(b.isbn13 || ""), pages: Number(b.pages) || "",
+      cover: String(b.cover || ""), spine: String(b.sideCover || ""), link: String(b.link || ""), kind: String(b.goodsSortNm || ""),
+    })),
+  };
 }
 
 /* ===== 저장 ===== */

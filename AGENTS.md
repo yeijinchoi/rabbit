@@ -50,7 +50,7 @@ AGENTS.md              이 파일
    - 저장: `load()`, `save()` — 시트 모드(`cloud.on`)면 `save()`가 `queuePush()`로 1초 뒤 시트 저장. 기기 모드면 localStorage(`STORAGE_KEY = "reading-shelf-v1"`)
    - 시트 연동: `callSheet()`, `loginSubmit()`, `startCloud()`, `pushCloud()`, `cloudPayload()`, `logoutCloud()`, `syncText()`
    - 그리기: `render()`가 전부 호출 → `renderRoom/Shelf/Reader/Year/Now/Wish/Quote/Cal/Ledger/Print`
-   - 도서관 API: `searchBooks()` → `fromData4Library()`(정보나루 srchBooks), `fromNlk()`(국립중앙도서관 seoji)
+   - 책 검색: `searchBooks()` → `fromYes24()`(시트 모드일 때 `callSheet({action:"search"})`로 Code.gs가 대신 물어봄), `fromData4Library()`(정보나루 srchBooks), `fromNlk()`(국립중앙도서관 seoji). ISBN으로 합침. `canSearch()`로 검색 가능 여부
    - 책 편집: `openEdit()`, `openView()`, 설정: `openSettings()`
    - 3D 방: `ROOM_SPOTS`(물건 이름·설명), `ROOM_SHAPES`(클릭 영역 다각형), `ROOM_PARTS`(누끼 위치 `[x,y,w,h, underX,underY,underW,underH]`), `ROOM_FX`(물건별 움직임) — 좌표는 1024×1024 기준
    - 화면 이동: `PAGE_ORDER = ["shelf","now","wish","year","quote","cal","ledger"]`, 주소 끝 `#shelf` 등. `goTo()`, `showPage()`(방에서 물건 쪽으로 확대하며 이동), `showRoom()`, 브라우저 뒤로 가기·Esc 지원
@@ -64,7 +64,8 @@ AGENTS.md              이 파일
   pages, currentPage, startDate: "2026-03-02", endDate, rating /* 0~5 */,
   oneLine, quote, thoughts,
   cover /* 도서관 표지 URL 또는 "data:image/..." 내 사진, 없으면 자동 표지 */,
-  spine /* 책등 그림 주소. 있으면 책장에 진짜 책등(너비 = 높이 × 그림 비율, 찌그러뜨리지 않음), 없거나 ""면 자동 책등. 표지를 바꾸면 "" 로 비움 */,
+  spine /* 책등 그림 주소. 있으면 책장에 진짜 책등(너비 = 높이 × 그림 비율, 찌그러뜨리지 않음), 없거나 ""면 자동 책등. 비율 > 0.3이면 '그림 없음' 표시로 보고 자동 책등. 표지를 바꾸면 "" 로 비움 */,
+  link /* 예스24 상품 페이지 주소 (예스24에서 고른 책만). 기록 보기 창에 '예스24에서 보기'로 나옴. yes24.com https 주소만 링크로 씀 */,
   createdAt, demo }
 ```
 - **기존 항목 이름을 바꾸거나 지우지 말 것.** 새 항목 추가는 OK(없을 때의 기본값 처리 필수).
@@ -72,8 +73,9 @@ AGENTS.md              이 파일
 
 ## 5. 구글 시트 연동 (Code.gs) 약속
 - 요청: `fetch(sheetUrl, { method: "POST", body: JSON.stringify({...}) })` — **Content-Type 헤더를 넣지 말 것**(CORS 사전 요청이 생겨 구글이 막음).
-- 동작(`action`): `login {id, pin}` → `{ok, token, data, created, reset, savedAt}` / `resume {id, token}` / `save {id, token, data, summary, list}` / `logout`.
-- 실패 응답 `error`: `bad_id`, `bad_pin`, `wrong_pin`(+`left`), `locked`(+`minutes`), `no_student`, `expired`, `busy`, `server`, `bad_request`.
+- 동작(`action`): `login {id, pin}` → `{ok, token, data, created, reset, savedAt}` / `resume {id, token}` / `save {id, token, data, summary, list}` / `logout` / `search {id, token, q}` → `{ok, list:[{title, author, publisher, year, isbn, pages, cover, spine, link, kind}]}` (예스24, 성인 도서 제외).
+- 실패 응답 `error`: `bad_id`, `bad_pin`, `wrong_pin`(+`left`), `locked`(+`minutes`), `no_student`, `expired`, `busy`, `server`, `bad_request`, `no_key`(예스24 키 없음 → 사이트는 조용히 예스24를 끔), `search_fail`.
+- **예스24 인증키는 스크립트 속성 `YES24_API_KEY`에만.** index.html·Code.gs·저장소 어디에도 키를 적지 말 것. 약관상 출처 표시(아래쪽 '책 정보 · 예스24', 기록 보기의 '예스24에서 보기')를 지우지 말 것.
 - 시트 탭: **학생**(요약 한 줄/학생), **책 목록**(한 줄/책, 저장 때마다 그 학생 줄을 다시 씀), **원본**(A 학번, B 비밀번호 해시, C 소금, D 토큰, E 토큰 만료, F 마지막 저장, G~ 기록 JSON을 4만 자씩 나눠 `|` 접두어로 저장).
 - 비밀번호는 소금+SHA-256 300회 해시. 5번 틀리면 10분 잠금(CacheService). 쓰기는 LockService로 순서대로.
 - 사용자 입력을 시트에 쓸 때 `safe()`로 `= + - @` 시작 글자를 무력화(수식 주입 방지). **새 칸을 추가할 때도 반드시 `safe()`를 거칠 것.**

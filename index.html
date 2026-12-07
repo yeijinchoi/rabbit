@@ -966,7 +966,7 @@ function openLogin(msg) {
   const d = $("#loginDlg");
   $("#loginMsg").textContent = msg || "";
   $("#loginMsg").className = "msg" + (msg ? " info" : "");
-  $("#demoNote").hidden = !/(^|\.)jeanychoi\.com$/.test(location.hostname);   // 포트폴리오 체험 사이트에서만 안내
+  $("#demoNote").hidden = !DEMO;   // 포트폴리오 체험 사이트에서만 안내
   if (cloud.id) { $("#l-id").value = cloud.id; $("#l-id").readOnly = true; }
   if (!d.open) d.showModal();
   (cloud.id ? $("#l-pin") : $("#l-id")).focus();
@@ -1010,9 +1010,23 @@ async function loginSubmit(e) {
     btn.disabled = false; btn.textContent = "들어가기";
   }
 }
+// 포트폴리오: 체험 계정으로 바로 들어감. 책이 없으면 예시 책을 꽂아 둠. 실패하면 false → 로그인 창
+async function demoLogin() {
+  try {
+    const res = await callSheet({ action: "login", id: DEMO.id, pin: DEMO.pin });
+    if (!res.ok) return false;
+    Object.assign(cloud, { id: DEMO.id, token: res.token, savedAt: res.savedAt || "" });
+    sesSet({ id: DEMO.id, token: res.token }, true);
+    applyCloud(res.data);
+    if (!state.books.length) { state.books = demoBooks(); ui.selId = "demo0"; save(); render(); }
+    syncText();
+    showBanner("ok", `체험용 계정(학번 ${DEMO.id})으로 들어와 있어요. 자유롭게 꽂아 보세요.`, true);
+    return true;
+  } catch (e) { return false; }
+}
 async function startCloud() {
   const ses = sesGet();
-  if (!ses) { openLogin(); return; }
+  if (!ses) { if (!(DEMO && await demoLogin())) openLogin(); return; }
   try {
     const res = await callSheet({ action: "resume", id: ses.id, token: ses.token });
     if (!res.ok) { cloud.id = ""; sesClear(); openLogin("다시 들어와 주세요."); $("#l-id").value = ses.id || ""; if (ses.id) $("#l-pin").focus(); return; }
@@ -1037,6 +1051,7 @@ async function logoutCloud() {
 
 /* ---- 저장 / 불러오기 ---- */
 const SESSION_KEY = "reading-shelf-session";
+const DEMO = /(^|\.)jeanychoi\.com$/.test(location.hostname) ? { id: "12345", pin: "1234" } : null;   // 포트폴리오 체험 계정: 그 사이트에서만 자동으로 들어감 (학교 사이트는 null)
 // 입장 열쇠 보관: 로그인 유지면 이 기기(localStorage), 아니면 이 창(sessionStorage)
 function sesGet() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; } }
 function sesSet(v, keep) { sesClear(); try { (keep ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(v)); } catch (e) {} }

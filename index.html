@@ -81,7 +81,7 @@ var 학교설정 = {
   --shadow-pop: 0 30px 70px rgb(29 27 24 / .3);
   --ease: cubic-bezier(.16, 1, .3, 1);
   --dur: 220ms;
-  --spine-scale: .66;
+  --spine-scale: 1.05;
 }
 @media (max-width: 640px) { :root { --spine-scale: .56; } }
 
@@ -234,6 +234,14 @@ input, textarea { caret-color: var(--color-accent); }
 /* ---------- 책장 + 열람 패널 ---------- */
 .shelf-area { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: var(--space-8); align-items: start; }
 @media (max-width: 920px) { .shelf-area { grid-template-columns: minmax(0, 1fr); } }
+/* 컴퓨터: 오른쪽 카드 높이를 책마다 같게 하고, 책장 선을 카드 아래 끝에 맞춤 (책을 바꿔도 선이 움직이지 않게) */
+@media (min-width: 921px) {
+  .shelf-area { align-items: stretch; }
+  .shelf-area .shelf { display: flex; flex-direction: column; justify-content: flex-end; }
+  .shelf-area .reader { align-self: start; min-height: 492px; display: flex; flex-direction: column; }
+  .shelf-area .reader-body { flex: 1; display: flex; flex-direction: column; }
+  .shelf-area .reader-body .btns { margin-top: auto; }
+}
 .shelf { min-width: 0; overflow: hidden; padding-top: 24px; margin-top: -24px; }
 .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .pill { min-height: 34px; padding: 0 var(--space-3); border-radius: 99px; border: 0; background: var(--color-card); box-shadow: var(--shadow-soft); font-size: .82rem; color: var(--color-text-2); }
@@ -242,11 +250,11 @@ input, textarea { caret-color: var(--color-accent); }
 .sel { min-height: 34px; border-radius: 99px; border: 0; background: var(--color-card); box-shadow: var(--shadow-soft); padding: 0 var(--space-3); font-size: .8rem; font-family: var(--font-body); }
 
 /* 책등: 줄마다 가는 선 위에 서 있음. 높이·너비·글꼴이 책마다 다름 */
-.row { position: relative; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--color-text); padding-top: var(--space-8); }
+.row { position: relative; isolation: isolate; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--color-text); padding-top: var(--space-8); }
 .row:first-child { padding-top: var(--space-4); }
 .spine {
   position: relative; flex: none; width: var(--w); height: calc(var(--h) * var(--spine-scale)); border: 0; padding: 0;
-  background: var(--c); color: #fff; overflow: hidden; border-radius: 1px 1px 0 0;
+  background: var(--c); color: #fff; border-radius: 1px 1px 0 0;   /* overflow를 숨기지 않음: 뒤에 까는 누르는 영역(.hitpad)이 옆으로 나가야 해서 */
   box-shadow: inset 1px 0 0 rgb(255 255 255 / .2), inset -1px 0 0 rgb(0 0 0 / .18);
   transition: transform 340ms var(--ease), box-shadow 340ms var(--ease), width 560ms cubic-bezier(.3,.7,.2,1);
   --cw: calc(var(--h) * var(--spine-scale) * .68);   /* 표지 너비 (높이의 68%) */
@@ -265,7 +273,9 @@ input, textarea { caret-color: var(--color-accent); }
 .spine .lbl { position: absolute; left: 2px; right: 2px; bottom: 5px; background: var(--color-label); color: var(--color-text); border-radius: 2px; padding: 3px 0 2px; font-family: var(--font-mono); font-size: clamp(.4rem, calc(var(--w) * .22), .54rem); line-height: 1.25; letter-spacing: -.04em; white-space: nowrap; text-align: center; overflow: hidden; box-shadow: 0 0 0 1px rgb(0 0 0 / .06); }
 .spine .mark { display: none; }
 .spine.is-reading .mark { display: block; position: absolute; top: -1px; right: 2px; width: 4px; height: 26px; background: var(--color-accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); z-index: 1; }
-.spine.is-wish { opacity: .45; }
+/* 읽고 싶은 책은 흐리게: opacity를 쓰면 누르는 영역(.hitpad)이 옆 책 위로 올라와서, 배경색 막을 덮는 방식으로 */
+.spine.is-wish::after { content: ""; position: absolute; inset: 0; background: var(--color-bg); opacity: .55; pointer-events: none; transition: opacity 200ms linear; }
+.spine.is-wish[aria-pressed="true"]::after { opacity: 0; }
 /* 책등 디자인 다섯 가지 (책마다 자동으로 하나) */
 .spine.s0 .t b { font-family: var(--font-body); font-weight: 900; }
 .spine.s1 { background: var(--color-spine-paper); color: var(--c); box-shadow: inset 0 14px 0 var(--c), inset 0 -48px 0 var(--c), inset 1px 0 0 rgb(255 255 255 / .4), inset -1px 0 0 rgb(0 0 0 / .1); --pad-top: 26px; }
@@ -282,9 +292,10 @@ input, textarea { caret-color: var(--color-accent); }
 .spine.has-spine { background: var(--spine-img) center / 100% 100% no-repeat, var(--c); box-shadow: inset 1px 0 0 rgb(255 255 255 / .25), inset -1px 0 0 rgb(0 0 0 / .14); }
 .spine.has-spine .t { visibility: hidden; }
 .spine.thin .lbl { display: none; }   /* 아주 얇은 책은 청구기호 라벨이 잘려서 뺌 */
-/* 얇은 책: 보이는 두께는 그대로 두고, 양옆 투명한 테두리만큼 누르는 영역을 넓힘 (바깥 여백을 그만큼 당겨서 자리는 그대로) */
-.spine.wide-hit { width: calc(var(--w) + var(--hit) * 2); border-inline: var(--hit) solid transparent; margin-inline: calc(var(--hit) * -1); background-clip: padding-box; }
-.spine.wide-hit[aria-pressed="true"] { border-inline-width: 0; margin-inline: 0; }
+/* 얇은 책: 보이는 두께는 그대로 두고, 책들 '뒤에' 투명한 누르는 영역(.hitpad)을 양옆으로 넓게 깔아 둠.
+   책이 보이는 곳을 누르면 늘 그 책이 눌리고, 책 사이·옆 빈 곳을 누르면 가까운 얇은 책이 눌림 */
+.spine .hitpad { position: absolute; top: 0; bottom: 0; left: calc(var(--hit) * -1); right: calc(var(--hit) * -1); z-index: -1; }
+.spine[aria-pressed="true"] .hitpad { display: none; }
 .shelf-more { display: flex; justify-content: center; margin-top: var(--space-3); }
 /* 휴대폰: 한 줄로 옆으로 넘겨 보기 */
 @media (max-width: 640px) {
@@ -1133,7 +1144,7 @@ function renderShelf() {
   } else {
     const small = innerWidth <= 640;
     const avail = box.clientWidth;
-    const scale = parseFloat(getComputedStyle(box).getPropertyValue("--spine-scale")) || .66;
+    const scale = parseFloat(getComputedStyle(box).getPropertyValue("--spine-scale")) || 1.05;
     const items = books.map((b) => {
       const hs = hash(b.title + b.author);
       const h = 220 + (hs % 9) * 9;
@@ -1143,7 +1154,7 @@ function renderShelf() {
       return { b, w, hs, h };
     });
     // 고른 책은 표지 너비만큼 넓어지니 그만큼 줄마다 자리를 남겨 둠
-    const slack = Math.max(0, ...items.map((it) => it.h * .66 * .68 - it.w));
+    const slack = Math.max(0, ...items.map((it) => it.h * scale * .68 - it.w));
     let rows = [[]];
     if (small) rows = [items];                       // 휴대폰: 한 줄로 옆으로 넘기기
     else {
@@ -1162,10 +1173,10 @@ function renderShelf() {
       const style = b.spine ? "has-spine" : b.cover ? "has-img" : "s" + (hs % 5);
       const fs = Math.max(9, Math.min(15, w * .42));
       const hit = Math.max(0, Math.ceil(((small ? 28 : 22) - w) / 2));   // 얇은 책은 누르는 영역만 양옆으로 넓힘
-      const cls = ["spine", style, w < 18 ? "thin" : "", hit ? "wide-hit" : "", b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
+      const cls = ["spine", style, w < 18 ? "thin" : "", b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
       const cssUrl = (u) => `url('${encodeURI(u).replace(/'/g, "%27")}')`;
       const img = (b.cover ? `;--img:${cssUrl(b.cover)}` : "") + (b.spine ? `;--spine-img:${cssUrl(b.spine)}` : "");
-      return `<button class="${cls}" type="button" data-sel="${esc(b.id)}" aria-pressed="${ui.selId === b.id}" style="--c:${g.color};--w:${w}px;--h:${h}px;--fs:${fs}px;--hit:${hit}px${esc(img)}" aria-label="${esc(b.title)}, ${esc(statusName(b.status))}" title="${esc(b.title)}">
+      return `<button class="${cls}" type="button" data-sel="${esc(b.id)}" aria-pressed="${ui.selId === b.id}" style="--c:${g.color};--w:${w}px;--h:${h}px;--fs:${fs}px;--hit:${hit}px${esc(img)}" aria-label="${esc(b.title)}, ${esc(statusName(b.status))}" title="${esc(b.title)}">${hit ? `<span class="hitpad" aria-hidden="true"></span>` : ""}
         <span class="mark"></span><span class="t"><b>${esc(b.title)}</b>${w >= 34 && b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="lbl">${esc(c1)}<br>${esc(c2)}</span><span class="front" aria-hidden="true">${coverHTML(b)}</span></button>`;
     }).join("")}</div>`).join("")
       + (small && items.length > 6 ? `<div class="shelf-hint">← 옆으로 넘겨 보세요 →</div>` : "")

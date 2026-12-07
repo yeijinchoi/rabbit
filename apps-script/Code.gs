@@ -14,7 +14,7 @@
 /* ===== 설정 ===== */
 const ID_PATTERN = /^\d{4,8}$/;     // 학번 형식: 숫자 4~8자리 (예: 20315)
 const ALLOW_SIGNUP = true;          // false로 바꾸면 '학생' 탭에 미리 적어 둔 학번만 들어올 수 있어요
-const TOKEN_HOURS = 12;             // 한 번 들어오면 이 시간 동안 다시 묻지 않음 (창을 닫으면 끝)
+const TOKEN_HOURS = 24 * 30;        // 한 번 들어오면 이 시간(30일) 동안 다시 묻지 않음. 사이트에서 '로그인 유지'를 끄면 창을 닫을 때 끝
 const MAX_FAIL = 5;                 // 비밀번호를 이만큼 틀리면
 const LOCK_MINUTES = 10;            // 이 시간 동안 잠김
 

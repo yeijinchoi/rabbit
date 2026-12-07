@@ -85,7 +85,7 @@ var 학교설정 = {
   --dur: 220ms;
   --spine-scale: 1.05;
 }
-@media (max-width: 640px) { :root { --spine-scale: .56; } }
+@media (max-width: 640px) { :root { --spine-scale: .68; } }
 /* 넓은 화면일수록 책을 크게 (오른쪽 카드 높이에 맞춰 위 빈 곳이 너무 커지지 않게) */
 @media (min-width: 1280px) { :root { --spine-scale: 1.32; } }
 @media (min-width: 1600px) { :root { --spine-scale: 1.45; } }
@@ -889,7 +889,7 @@ function callNo(b) {
 }
 
 /* ---- 구글 시트 저장소 (CONFIG.sheetUrl 이 있을 때만) ----
-   들어가기: 학번 + 비밀번호 → 시트가 '입장 열쇠(token)'를 줌. '로그인 유지'를 켜면 열쇠를 이 기기(localStorage)에 두어 다시 열어도 자동으로 들어가요(열쇠 유효 시간은 Code.gs TOKEN_HOURS). 끄면 이 창(sessionStorage)에만 두고 창을 닫으면 사라져요.
+   들어가기: 학번 + 비밀번호 → 시트가 '입장 열쇠(token)'를 줌. '로그인 유지'를 켜면 열쇠를 이 기기(localStorage)에 두어 다시 열어도 자동으로 들어가요(열쇠 유효 시간은 Code.gs TOKEN_HOURS, 30일). 끄면 이 창(sessionStorage)에만 두고 창을 닫으면 사라져요.
    저장: 바뀔 때마다 1초 기다렸다 책장 전체를 시트로 보냄. 실패하면 알려 주고 다시 시도할 수 있어요. */
 if (CONFIG.sheetUrl) $("#footNote").innerHTML = "기록은 학번으로 구글 시트에 저장돼요. 다른 기기에서도 같은 학번으로 들어오면 이어서 쓸 수 있어요.";   // 시트 모드 안내
 const cloud = { on: !!CONFIG.sheetUrl, id: "", token: "", savedAt: "", timer: 0, busy: false, dirty: false, again: false, failed: false };

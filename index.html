@@ -105,12 +105,15 @@ input, textarea { caret-color: var(--color-accent); }
 .link:hover { color: var(--color-text); }
 
 /* ---------- 1. 도서실 (첫 화면) ---------- */
-.stage { position: relative; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; padding: max(var(--space-5), env(safe-area-inset-top)) max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-right)) max(var(--space-5), env(safe-area-inset-bottom)) max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-left)); }
+.stage { position: relative; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; padding: max(clamp(var(--space-4), 3vw, var(--space-8)), env(safe-area-inset-top)) max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-right)) max(var(--space-5), env(safe-area-inset-bottom)) max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-left)); }
 .stage-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); position: relative; z-index: 1; }
 .brand .lib { font-size: .78rem; font-weight: 500; letter-spacing: -.01em; color: var(--color-muted); margin: 0 0 4px; }
 .brand h1 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 1.9rem); font-weight: 750; letter-spacing: -.045em; line-height: 1.1; }
 .brand h1 em { font-style: normal; font-weight: 750; color: var(--color-accent); }
-.stage-act { display: flex; gap: var(--space-2); align-items: center; }
+.stage-act { display: flex; gap: var(--space-2); align-items: flex-start; }
+/* 설정: 버튼 바탕 없이 아이콘만 */
+#settingsBtn { background: transparent; box-shadow: none; color: var(--color-text-2); margin-right: -10px; }   /* 아이콘 끝이 여백 선에 맞게 */
+#settingsBtn:hover { background: rgb(40 32 24 / .05); color: var(--color-text); box-shadow: none; }
 .room { position: relative; min-height: 0; margin: var(--space-2) 0; container-type: size; display: grid; place-items: center; transform-origin: 50% 50%; will-change: transform; }
 .room-box { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; }
 .room-box img, .room-box svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

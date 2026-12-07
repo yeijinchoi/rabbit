@@ -1,0 +1,89 @@
+# [AI용] '나의 책장' 프로젝트 설명서
+
+> 이 문서는 AI 어시스턴트에게 주는 프로젝트 맥락이에요. 사람이 읽을 필요는 없어요.
+> AI에게: 이 문서와 함께 첨부된 `index.html`(필요하면 `Code.gs`)을 고쳐 주세요. 아래 **규칙**을 반드시 지켜 주세요.
+
+## 0. 요청자에 대해
+- 요청자는 **웹 개발을 모르는 학교 선생님**이에요. 설명은 쉬운 한국어로, 전문 용어 없이 해 주세요.
+- 요청자는 받은 코드를 **메모장에 통째로 붙여 넣는** 방식으로만 반영할 수 있어요.
+  → 기본적으로 **고친 파일 전체**를 빠짐없이 출력해 주세요. 생략 표시(`// ... 기존 코드 ...`)를 절대 쓰지 마세요.
+  → 출력이 길어 끊길 것 같으면, 끊긴 뒤 "이어서"라고 하면 정확히 끊긴 곳부터 이어 써 주세요.
+- 답 맨 끝에 **"무엇이 바뀌었는지"** 를 3줄 이내로, **"확인하는 법"** 을 1~3줄로 알려 주세요.
+
+## 1. 프로젝트 한 줄 요약
+중학생 독서 기록 웹사이트. **빌드 도구·프레임워크·서버 없이** `index.html` 한 파일(HTML+CSS+바닐라 JS)과 그림 파일로 동작. 정적 호스팅(Netlify 등)에 올려 씀. 학생 기록은 구글 Apps Script 웹 앱(`Code.gs`)을 통해 구글 시트에 저장.
+
+## 2. 파일 구성 (이름·위치 변경 금지)
+```
+사이트/
+  index.html        모든 화면·스타일·동작
+  room.webp         첫 화면 3D 도서실 그림 (1600×1600, 좌표계는 1024×1024 기준)
+  room/<key>.webp        물건 누끼 (마우스 올리면 움직이는 조각)
+  room/<key>-under.webp  물건을 지운 빈 바닥/벽 조각 (누끼가 움직일 때 밑에 깔림)
+구글시트/Code.gs    Apps Script (구글 시트 저장소)
+```
+`<key>` = shelf, now, wish, year, quote, cal, ledger, add
+
+## 3. index.html 구조 (위에서부터)
+1. **`<script>` 학교 설정** — 파일 맨 위. `var 학교설정 = { 학교이름, 구글시트주소, 정보나루인증키, 국립중앙도서관인증키 }`. 요청자가 직접 고치는 유일한 곳. **형태·이름·위치를 바꾸지 말 것.**
+2. **`<style>`** — 맨 위 `:root` 디자인 토큰 → 컴포넌트. 화면 순서대로 주석 구획.
+3. **`<body>`**
+   - `#stage` 첫 화면: `.stage-top`(학교 이름 `#libName`, 제목 `#pageTitle`, 열람증 `.ticket`, 설정 `#settingsBtn`) + `#room`(3D 방) + `.hint`
+   - `#pages` 각 페이지: `.page-bar`(뒤로 `#backBtn`, 페이지 이름, 이전/다음) + `section.page[data-page="..."]`
+   - 대화상자: `#editDlg`(책 꽂기/고치기), `#viewDlg`(기록 보기), `#setDlg`(설정·백업), `#loginDlg`(학번 로그인)
+   - `#banner`(아래쪽 알림), `#printList`(인쇄용)
+4. **`<script>`**
+   - `CONFIG` — 장르(`genres`: id, name, code=KDC, color), 상태(`statuses`), 목표 기본값, 학교설정에서 읽어 온 `schoolName`/`apiKeys`/`sheetUrl`
+   - 상태 객체: `state = { profile: {name, klass, goal}, books: [] }`, 화면 상태 `ui`, 편집 중 `editing`
+   - 저장: `load()`, `save()` — 시트 모드(`cloud.on`)면 `save()`가 `queuePush()`로 1초 뒤 시트 저장. 기기 모드면 localStorage(`STORAGE_KEY = "reading-shelf-v1"`)
+   - 시트 연동: `callSheet()`, `loginSubmit()`, `startCloud()`, `pushCloud()`, `cloudPayload()`, `logoutCloud()`, `syncText()`
+   - 그리기: `render()`가 전부 호출 → `renderRoom/Shelf/Reader/Year/Now/Wish/Quote/Cal/Ledger/Print`
+   - 도서관 API: `searchBooks()` → `fromData4Library()`(정보나루 srchBooks), `fromNlk()`(국립중앙도서관 seoji)
+   - 책 편집: `openEdit()`, `openView()`, 설정: `openSettings()`
+   - 3D 방: `ROOM_SPOTS`(물건 이름·설명), `ROOM_SHAPES`(클릭 영역 다각형), `ROOM_PARTS`(누끼 위치 `[x,y,w,h, underX,underY,underW,underH]`), `ROOM_FX`(물건별 움직임) — 좌표는 1024×1024 기준
+   - 화면 이동: `PAGE_ORDER = ["shelf","now","wish","year","quote","cal","ledger"]`, 주소 끝 `#shelf` 등. `goTo()`, `showPage()`(방에서 물건 쪽으로 확대하며 이동), `showRoom()`, 브라우저 뒤로 가기·Esc 지원
+   - 클릭 처리: `document`에 이벤트 위임. `data-go`, `data-sel`, `data-edit`, `data-view`, `data-add`, `data-filter` 등 data 속성으로 동작
+   - `demoBooks()` — 예시 책 (`demo: true`, 시트 목록에서 제외)
+
+## 4. 책 데이터 (한 권)
+```js
+{ id, title, author, publisher, isbn, kdc, genre /* CONFIG.genres의 id */,
+  status: "done" | "reading" | "wish",
+  pages, currentPage, startDate: "2026-03-02", endDate, rating /* 0~5 */,
+  oneLine, quote, thoughts,
+  cover /* 도서관 표지 URL 또는 "data:image/..." 내 사진, 없으면 자동 표지 */,
+  createdAt, demo }
+```
+- **기존 항목 이름을 바꾸거나 지우지 말 것.** 새 항목 추가는 OK(없을 때의 기본값 처리 필수).
+- `STORAGE_KEY`, `SESSION_KEY`, `data.version` 값을 바꾸지 말 것 (기존 기록이 안 보이게 됨).
+
+## 5. 구글 시트 연동 (Code.gs) 약속
+- 요청: `fetch(sheetUrl, { method: "POST", body: JSON.stringify({...}) })` — **Content-Type 헤더를 넣지 말 것**(CORS 사전 요청이 생겨 구글이 막음).
+- 동작(`action`): `login {id, pin}` → `{ok, token, data, created, reset, savedAt}` / `resume {id, token}` / `save {id, token, data, summary, list}` / `logout`.
+- 실패 응답 `error`: `bad_id`, `bad_pin`, `wrong_pin`(+`left`), `locked`(+`minutes`), `no_student`, `expired`, `busy`, `server`, `bad_request`.
+- 시트 탭: **학생**(요약 한 줄/학생), **책 목록**(한 줄/책, 저장 때마다 그 학생 줄을 다시 씀), **원본**(A 학번, B 비밀번호 해시, C 소금, D 토큰, E 토큰 만료, F 마지막 저장, G~ 기록 JSON을 4만 자씩 나눠 `|` 접두어로 저장).
+- 비밀번호는 소금+SHA-256 300회 해시. 5번 틀리면 10분 잠금(CacheService). 쓰기는 LockService로 순서대로.
+- 사용자 입력을 시트에 쓸 때 `safe()`로 `= + - @` 시작 글자를 무력화(수식 주입 방지). **새 칸을 추가할 때도 반드시 `safe()`를 거칠 것.**
+- `Code.gs`를 고치면 요청자는 **배포 관리 → 새 버전**으로 다시 배포해야 함 → 답에 이 안내를 꼭 포함.
+- 시트 모드가 아닐 때(`학교설정.구글시트주소` 빈칸)도 사이트는 기기 저장으로 동작해야 함.
+
+## 6. 디자인 규칙 (요청자가 정한 것 — 반드시 지킬 것)
+- **색:** 미색 배경(`--color-bg: #f6f4f0`, 채도 낮게) + **검정** + **연하고 모던한 브라운**(`--color-accent: #7a5236`)만. **다른 포인트 색(파랑·초록·보라 등) 추가 금지.** 진한 월넛 브라운 금지. 미색 채도를 올리지 말 것.
+- **색은 토큰으로만:** `:root`의 `--color-*`, `--space-*`, `--radius-*`, `--shadow-*`, `--ease` 변수를 사용. 새 색이 꼭 필요하면 `:root`에 역할 이름으로 추가.
+- **글꼴:** 제목·본문 `Pretendard`(`--font-display`, `--font-body`), 마음에 남은 문장만 `Gowun Batang`(`--font-quote`), 숫자·청구기호 `IBM Plex Mono`(`--font-mono`). 새 글꼴 추가 금지.
+- **카드·버튼:** **테두리선 없이 아주 옅은 그림자**(`--shadow-soft`). 진한 그림자·두꺼운 테두리 금지.
+- **분위기:** 모던하고 아기자기. **직선과 곡선을 섞기**(전부 둥글게 하지 말 것). **식물·화분 그림/아이콘 금지.** 이모지 장식 금지.
+- **움직임:** 짧고 자연스럽게(`--ease`). 과하게 흔들리거나 튀는 애니메이션 금지. `prefers-reduced-motion`이면 움직임 끔(`calm()`).
+- **첫 화면:** 화면 정중앙에 3D 도서실만. 물건에 올리면 검정 알약 설명(`.tip`) + 물건별 움직임, 누르면 그쪽으로 다가가며 페이지 이동.
+- **휴대폰:** 모든 화면이 390px 너비에서 깨지지 않을 것. 버튼은 손가락으로 누르기 충분한 크기(44px 이상).
+
+## 7. 반드시 지킬 것 (체크리스트)
+- [ ] 외부 라이브러리·프레임워크·빌드 도구 추가 금지 (바닐라 JS만). 외부 CDN은 지금 쓰는 글꼴 두 곳만.
+- [ ] 파일 맨 위 `학교설정` 블록 유지.
+- [ ] 기존 데이터 항목 이름·저장 키 유지, 예전 기록과 백업 파일(.json)을 계속 불러올 수 있을 것.
+- [ ] 학생이 적은 글을 화면에 넣을 때 **반드시 `esc()`** 로 감싸기 (보안).
+- [ ] 비어 있음 / 불러오는 중 / 실패 상태를 모두 처리. **연결 실패를 "기록 없음"처럼 보여 주지 말 것** — "확인하지 못했어요 + 다시 시도"로.
+- [ ] 화면 글은 중학생이 읽기 쉬운 존댓말(~해요).
+- [ ] 키보드로도 쓸 수 있게(버튼은 `<button>`, 대화상자는 `<dialog>`), 그림에는 `alt` 또는 `aria-label`.
+- [ ] 콘솔 오류 없이 동작.
+- [ ] 고친 뒤 파일이 `</html>`로 끝나는지 확인하고, **전체**를 출력.

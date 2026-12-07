@@ -282,6 +282,9 @@ input, textarea { caret-color: var(--color-accent); }
 .spine.has-spine { background: var(--spine-img) center / 100% 100% no-repeat, var(--c); box-shadow: inset 1px 0 0 rgb(255 255 255 / .25), inset -1px 0 0 rgb(0 0 0 / .14); }
 .spine.has-spine .t { visibility: hidden; }
 .spine.thin .lbl { display: none; }   /* 아주 얇은 책은 청구기호 라벨이 잘려서 뺌 */
+/* 얇은 책: 보이는 두께는 그대로 두고, 양옆 투명한 테두리만큼 누르는 영역을 넓힘 (바깥 여백을 그만큼 당겨서 자리는 그대로) */
+.spine.wide-hit { width: calc(var(--w) + var(--hit) * 2); border-inline: var(--hit) solid transparent; margin-inline: calc(var(--hit) * -1); background-clip: padding-box; }
+.spine.wide-hit[aria-pressed="true"] { border-inline-width: 0; margin-inline: 0; }
 .shelf-more { display: flex; justify-content: center; margin-top: var(--space-3); }
 /* 휴대폰: 한 줄로 옆으로 넘겨 보기 */
 @media (max-width: 640px) {
@@ -1158,10 +1161,11 @@ function renderShelf() {
       const g = genreOf(b.genre), [c1, c2] = callNo(b);
       const style = b.spine ? "has-spine" : b.cover ? "has-img" : "s" + (hs % 5);
       const fs = Math.max(9, Math.min(15, w * .42));
-      const cls = ["spine", style, w < 18 ? "thin" : "", b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
+      const hit = Math.max(0, Math.ceil(((small ? 28 : 22) - w) / 2));   // 얇은 책은 누르는 영역만 양옆으로 넓힘
+      const cls = ["spine", style, w < 18 ? "thin" : "", hit ? "wide-hit" : "", b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
       const cssUrl = (u) => `url('${encodeURI(u).replace(/'/g, "%27")}')`;
       const img = (b.cover ? `;--img:${cssUrl(b.cover)}` : "") + (b.spine ? `;--spine-img:${cssUrl(b.spine)}` : "");
-      return `<button class="${cls}" type="button" data-sel="${esc(b.id)}" aria-pressed="${ui.selId === b.id}" style="--c:${g.color};--w:${w}px;--h:${h}px;--fs:${fs}px${esc(img)}" aria-label="${esc(b.title)}, ${esc(statusName(b.status))}" title="${esc(b.title)}">
+      return `<button class="${cls}" type="button" data-sel="${esc(b.id)}" aria-pressed="${ui.selId === b.id}" style="--c:${g.color};--w:${w}px;--h:${h}px;--fs:${fs}px;--hit:${hit}px${esc(img)}" aria-label="${esc(b.title)}, ${esc(statusName(b.status))}" title="${esc(b.title)}">
         <span class="mark"></span><span class="t"><b>${esc(b.title)}</b>${w >= 34 && b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="lbl">${esc(c1)}<br>${esc(c2)}</span><span class="front" aria-hidden="true">${coverHTML(b)}</span></button>`;
     }).join("")}</div>`).join("")
       + (small && items.length > 6 ? `<div class="shelf-hint">← 옆으로 넘겨 보세요 →</div>` : "")

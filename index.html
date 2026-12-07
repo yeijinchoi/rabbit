@@ -64,6 +64,7 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 56px;
   --radius-sm: 3px; --radius-md: 6px; --radius-lg: 12px;
   --shadow-card: 0 1px 0 rgb(29 27 24 / .04), 0 2px 10px rgb(29 27 24 / .05);
+  --shadow-soft: 0 1px 2px rgb(40 32 24 / .05), 0 6px 18px rgb(40 32 24 / .06);   /* 테두리 대신 쓰는 아주 옅은 그림자 */
   --shadow-book: 0 2px 3px rgb(29 27 24 / .18), 0 10px 24px rgb(29 27 24 / .16);
   --shadow-pop: 0 30px 70px rgb(29 27 24 / .3);
   --ease: cubic-bezier(.16, 1, .3, 1);
@@ -92,7 +93,7 @@ input, textarea { caret-color: var(--color-accent); }
 .sec-title small { font-family: var(--font-mono); font-size: .72rem; font-weight: 400; color: var(--color-muted); letter-spacing: .06em; margin-left: var(--space-2); }
 
 /* ---------- 버튼 ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-rule-strong); background: var(--color-card); font-weight: 600; font-size: .92rem; transition: background var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 0; box-shadow: var(--shadow-soft); background: var(--color-card); font-weight: 600; font-size: .92rem; transition: background var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .btn:hover { background: #fff; }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: .55; cursor: progress; }
@@ -119,15 +120,55 @@ input, textarea { caret-color: var(--color-accent); }
 .stage.leaving .stage-top, .stage.leaving .hint { opacity: 0; }
 .hot { cursor: pointer; outline: none; }
 .hot .hit { fill: transparent; }
-.hot .under { pointer-events: none; opacity: 0; transition: opacity 160ms var(--ease); }
-.hot:hover .under, .hot:focus-visible .under, .stage.leaving .hot.picked .under { opacity: 1; }
-.hot .lift { pointer-events: none; opacity: 0; transition: opacity 160ms var(--ease), transform 420ms var(--ease), filter 420ms var(--ease); }
-.hot:hover .lift, .hot:focus-visible .lift { opacity: 1; transform: translateY(-9px); filter: drop-shadow(0 10px 8px rgb(60 40 25 / .22)) brightness(1.03); }
-
+.hot .under, .hot .mv, .hot .fx { pointer-events: none; }
+.hot .under { opacity: 0; transition: opacity 120ms; }
+.hot .mv { opacity: 0; transform-box: fill-box; }
+.hot :is(.glow, .glow2, .flip, .stamp, .note, .mb) { opacity: 0; }
+.hot:is(:hover, :focus-visible) .under, .hot:is(:hover, :focus-visible) .mv { opacity: 1; }
+/* 책장: 앞으로 넘어갈 듯 기우뚱 */
+.mv.tip { transform-origin: 30% 100%; }
+.hot:is(:hover, :focus-visible) .mv.tip { animation: tip 1.6s cubic-bezier(.3,.6,.3,1) infinite; }
+@keyframes tip { 0%, 100% { transform: none; } 22% { transform: rotate(4.5deg) translate(4px, -2px); } 40% { transform: rotate(-1.6deg); } 55% { transform: rotate(.8deg); } 68% { transform: none; } }
+/* 달력: 한 장 넘기기 */
+.mv.flipup { transform-origin: 50% 6%; }
+.hot:is(:hover, :focus-visible) .mv.flipup { animation: flipup 1.4s cubic-bezier(.5,0,.3,1) infinite; }
+@keyframes flipup { 0%, 15% { transform: none; opacity: 1; } 60% { transform: scaleY(-.18) skewX(-6deg); opacity: 1; } 75%, 100% { transform: scaleY(-.18) skewX(-6deg); opacity: 0; } }
+/* 액자: 못에 걸려 흔들 */
+.mv.swing { transform-origin: 50% -4%; }
+.hot:is(:hover, :focus-visible) .mv.swing { animation: swing 1.5s ease-in-out infinite; }
+@keyframes swing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(4deg); } 75% { transform: rotate(-4deg); } }
+/* 북카트: 앞뒤로 굴러감 */
+.hot:is(:hover, :focus-visible) .mv.roll { animation: roll 1.6s cubic-bezier(.45,0,.3,1) infinite; }
+@keyframes roll { 0%, 100% { transform: none; } 40% { transform: translate(-16px, 7px); } 48% { transform: translate(-14px, 6px); } 80% { transform: translate(3px, -1px); } }
+/* 책상: 스탠드 불 켜짐 + 책장 넘김 */
+.glow { fill: url(#lampGlow); mix-blend-mode: screen; }
+.glow2 { fill: #fff3cf; filter: blur(2px); }
+.hot:is(:hover, :focus-visible) :is(.glow, .glow2) { opacity: 1; transition: opacity 260ms ease 80ms; }
+.pg { fill: #fbf9f4; stroke: rgb(120 100 80 / .25); stroke-width: .03; }
+.flip > g > .pg { transform-origin: 0 0; }
+.hot:is(:hover, :focus-visible) .flip { opacity: 1; }
+.flip .pg { opacity: 0; }
+.hot:is(:hover, :focus-visible) .flip .pg { animation: pageflip 1.4s cubic-bezier(.45,0,.35,1) infinite; }
+.hot:is(:hover, :focus-visible) .flip.f2 .pg { animation-delay: .7s; }
+@keyframes pageflip { 0% { transform: scaleX(1); opacity: 0; } 8% { opacity: 1; } 50% { transform: scaleX(.05); fill: #e9e3d8; } 92% { opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
+/* 카운터: 대출 도장 쿵 */
+.ink { fill: none; stroke: #9a4b3a; stroke-width: 2.4; }
+.ink.thin { stroke-width: 1.4; }
+.stamp { transform-box: fill-box; transform-origin: 50% 50%; }
+.hot:is(:hover, :focus-visible) .stamp { animation: stamp 1.8s cubic-bezier(.2,.8,.3,1) infinite; }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.9); } 18% { opacity: .9; transform: scale(.96); } 26% { transform: scale(1); } 80% { opacity: .85; } 100% { opacity: 0; transform: scale(1); } }
+/* 게시판: 새 메모가 날아와 꽂힘 */
+.note { transform-box: fill-box; transform-origin: 50% 10%; }
+.hot:is(:hover, :focus-visible) .note { animation: note 1.8s cubic-bezier(.2,.9,.3,1.2) infinite; }
+@keyframes note { 0% { opacity: 0; transform: translate(26px, -40px) rotate(-24deg); } 30% { opacity: 1; transform: none; } 38% { transform: rotate(4deg); } 46%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* 유리병: 구슬 퐁당 */
+.mb { transform-box: fill-box; }
+.hot:is(:hover, :focus-visible) .mb { animation: marble 1.5s cubic-bezier(.55,0,.6,1.4) infinite; animation-delay: calc(var(--i) * 160ms); }
+@keyframes marble { 0% { opacity: 1; transform: translateY(-110px); } 55% { transform: translateY(0); } 65% { transform: translateY(-7px); } 75%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .hot:focus-visible .hit { stroke: var(--color-text); stroke-width: 2; stroke-dasharray: 6 5; }
 .room-box > img { transition: filter 420ms var(--ease); }
 .stage.leaving .room-box > img { filter: saturate(.6) brightness(1.08) opacity(.55); }
-.stage.leaving .hot.picked .lift { opacity: 1; }
+.stage.leaving .hot.picked :is(.under, .mv) { opacity: 1; }
 .tips { position: absolute; inset: 0; pointer-events: none; }
 .tip { position: absolute; transform: translate(-50%, calc(-100% - 2px)); display: flex; gap: 8px; align-items: baseline; white-space: nowrap; background: var(--color-text); color: #fff; border-radius: 99px; padding: 7px 16px; font-size: 13px; opacity: 0; transition: opacity 220ms var(--ease), transform 320ms var(--ease); }
 .tip::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--color-text); }
@@ -135,12 +176,14 @@ input, textarea { caret-color: var(--color-accent); }
 .tip.show { opacity: 1; transform: translate(-50%, calc(-100% - 10px)); }
 .stage.leaving .tip { opacity: 0; }
 @media (max-width: 640px) { .tip span { display: none; } }
-.card-id { display: grid; grid-template-columns: auto auto; gap: 2px var(--space-5); align-items: end; background: var(--color-card); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
+.ticket { filter: drop-shadow(0 1px 1px rgb(40 32 24 / .06)) drop-shadow(0 5px 12px rgb(40 32 24 / .07)); }
+.card-id { --cut: 55px; position: relative; display: grid; grid-template-columns: auto auto; gap: 2px var(--space-5); align-items: end; background: var(--color-card); border-radius: var(--radius-md); padding: 10px 16px 10px; -webkit-mask: radial-gradient(circle 6px at 0 var(--cut), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% var(--cut), #0000 97%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 6px at 0 var(--cut), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% var(--cut), #0000 97%, #000) right / 51% 100% no-repeat; }
+.card-id::after { content: ""; position: absolute; left: 10px; right: 10px; top: var(--cut); border-top: 1.5px dashed var(--color-rule-strong); }
 .card-id .k { font-family: var(--font-mono); font-size: .62rem; color: var(--color-muted); letter-spacing: .06em; }
 .card-id .v { font-size: .86rem; font-weight: 600; }
-.barcode { grid-column: 1 / -1; height: 20px; margin-top: 4px; display: flex; gap: 1px; }
+.barcode { grid-column: 1 / -1; height: 20px; margin-top: 12px; display: flex; gap: 1px; }
 .barcode i { background: var(--color-text); height: 100%; }
-@media (max-width: 560px) { .stage-act .card-id { display: none; } }
+@media (max-width: 560px) { .stage-act .ticket { display: none; } }
 
 /* ---------- 2. 각 페이지 ---------- */
 .pages { min-height: 100vh; min-height: 100dvh; }
@@ -152,7 +195,7 @@ input, textarea { caret-color: var(--color-accent); }
 .page-name b { display: block; font-family: var(--font-display); font-size: 1.05rem; letter-spacing: -.02em; }
 .page-name span { display: block; font-size: .72rem; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page-step { justify-self: end; display: flex; gap: var(--space-1); align-items: center; }
-.page-step button:not(.btn) { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-rule-strong); background: none; display: grid; place-items: center; padding: 0; color: var(--color-text-2); }
+.page-step button:not(.btn) { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--color-card); box-shadow: var(--shadow-soft); display: grid; place-items: center; padding: 0; color: var(--color-text-2); }
 .page-step button:not(.btn):hover { background: var(--color-card); }
 .page-step .add { margin-right: var(--space-2); min-height: 40px; }
 @media (max-width: 640px) { .page-step .add span, .page-name span { display: none; } .page-step .add { width: 40px; padding: 0; margin-right: 0; } .page-bar { grid-template-columns: auto 1fr auto; } }
@@ -262,7 +305,7 @@ input, textarea { caret-color: var(--color-accent); }
 .reader-body .btns .btn { flex: 1; min-height: 38px; font-size: .85rem; }
 
 /* ---------- 올해 기록 / 읽는 책 / 읽고 싶은 책 ---------- */
-.card { background: var(--color-card); border: 1px solid var(--color-rule); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-5); }
+.card { background: var(--color-card); border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); padding: var(--space-5); }
 .card-h { display: flex; align-items: center; justify-content: space-between; margin: 0 0 var(--space-4); font-family: var(--font-mono); font-size: .7rem; letter-spacing: .08em; color: var(--color-muted); font-weight: 500; }
 .card-h button { background: none; border: 1px solid var(--color-rule-strong); border-radius: 99px; width: 30px; height: 30px; display: grid; place-items: center; color: var(--color-text-2); padding: 0; }
 .card-h button:hover { background: #fff; }
@@ -424,11 +467,11 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
       <h1 id="pageTitle">나의 <em>책장</em></h1>
     </div>
     <div class="stage-act">
-      <div class="card-id" aria-label="열람증">
+      <div class="ticket"><div class="card-id" aria-label="열람증">
         <span class="k">READER</span><span class="k">CLASS</span>
         <span class="v" id="idName">이름 없음</span><span class="v" id="idClass">—</span>
         <div class="barcode" id="barcode" aria-hidden="true"></div>
-      </div>
+      </div></div>
       <button class="btn btn-icon" type="button" id="settingsBtn" aria-label="설정 · 백업" title="설정 · 백업"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
   </header>
@@ -1360,19 +1403,45 @@ const ROOM_PARTS = {
   ledger: [41.0,596.5,368.0,300.0,33.0,588.5,384.0,316.0],
   add: [783.0,673.5,168.0,212.0,775.0,665.5,184.0,228.0],
 };
+// 물건마다 다른 움직임. 좌표는 그림 1024×1024 기준
+// part: 누끼 그림을 통째로 움직임 / fx: 그림 위에 얹는 작은 움직임(책장 넘김, 도장, 구슬 등)
+const page = (o, u, v) => `<g transform="matrix(${u[0]},${u[1]},${v[0]},${v[1]},${o[0]},${o[1]})"><path class="pg" d="M0 0 L1 0 L1 1 L0 1Z"/></g>`;
+const ROOM_FX = {
+  shelf: { move: "tip", under: true },
+  now: {
+    fx: `<ellipse class="glow" cx="556" cy="489" rx="62" ry="22"/><ellipse class="glow2" cx="556" cy="436" rx="20" ry="5"/>` +
+        `<g class="flip">${page([500, 492], [30, -3], [20, 14])}</g><g class="flip f2">${page([500, 492], [30, -3], [20, 14])}</g>`,
+  },
+  ledger: {
+    fx: `<g class="stamp"><g transform="translate(300 667) rotate(-14) scale(1 .62)"><circle r="15" class="ink"/><circle r="11" class="ink thin"/><path class="ink thin" d="M-6 0 l4 4 l8 -9"/></g></g>`,
+  },
+  cal: { move: "flipup" },
+  quote: { move: "swing", under: true },
+  wish: {
+    fx: `<g class="note"><polygon points="820,452 843,458 843,481 820,475" fill="#efe4d6" stroke="rgb(0 0 0 / .08)"/><circle cx="831.5" cy="457" r="2.6" fill="#6b4a33"/></g>`,
+  },
+  year: {
+    fx: `<clipPath id="jarClip"><path d="M895 440 H945 V560 Q920 585 895 560Z"/></clipPath><g clip-path="url(#jarClip)">` +
+        [[908, "#e9d9c6"], [921, "#c9b49b"], [930, "#d8c7d0"], [915, "#b9c2b0"], [925, "#f1e7da"]].map(([x, c], i) => `<circle class="mb" style="--i:${i}" cx="${x}" cy="548" r="4.2" fill="${c}"/>`).join("") + `</g>`,
+  },
+  add: { move: "roll", under: true },
+};
 function renderRoom() {
   let hots = "", pills = "";
   for (const [key, pts] of Object.entries(ROOM_SHAPES)) {
-    const s = ROOM_SPOTS.find((x) => x.key === key), part = ROOM_PARTS[key];
+    const s = ROOM_SPOTS.find((x) => x.key === key), part = ROOM_PARTS[key], fx = ROOM_FX[key] || {};
     const pp = pts.map((p) => p.join(",")).join(" ");
-    const lift = part ? `<image class="under" href="room/${key}-under.webp" x="${part[4]}" y="${part[5]}" width="${part[6]}" height="${part[7]}"/><image class="lift" href="room/${key}.webp" x="${part[0]}" y="${part[1]}" width="${part[2]}" height="${part[3]}"/>` : "";
-    hots += `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}">${lift}<polygon class="hit" points="${pp}"/></g>`;
+    let inner = "";
+    if (part && fx.under) inner += `<image class="under" href="room/${key}-under.webp" x="${part[4]}" y="${part[5]}" width="${part[6]}" height="${part[7]}"/>`;
+    if (part && fx.move) inner += `<image class="mv ${fx.move}" href="room/${key}.webp" x="${part[0]}" y="${part[1]}" width="${part[2]}" height="${part[3]}"/>`;
+    if (fx.fx) inner += `<g class="fx">${fx.fx}</g>`;
+    hots += `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}">${inner}<polygon class="hit" points="${pp}"/></g>`;
     const top = Math.min(...pts.map((p) => p[1]));
     const xs = pts.filter((p) => p[1] < top + 40).map((p) => p[0]);
     const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
     pills += `<div class="tip" id="tip-${key}" style="left:${(cx / ROOM_W * 100).toFixed(2)}%;top:${(top / ROOM_H * 100).toFixed(2)}%"><b>${s.name}</b><span>${s.desc}</span></div>`;
   }
-  $("#room").innerHTML = `<div class="room-box"><img src="${ROOM_IMG}" alt="" width="${ROOM_W}" height="${ROOM_H}" decoding="async"><svg viewBox="0 0 ${ROOM_W} ${ROOM_H}" role="group" aria-label="도서실 — 물건을 눌러 이동하세요">${hots}</svg><div class="tips" aria-hidden="true">${pills}</div></div>`;
+  $("#room").innerHTML = `<div class="room-box"><img src="${ROOM_IMG}" alt="" width="${ROOM_W}" height="${ROOM_H}" decoding="async"><svg viewBox="0 0 ${ROOM_W} ${ROOM_H}" role="group" aria-label="도서실 — 물건을 눌러 이동하세요"><defs><radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7b0" stop-opacity="0"/></radialGradient></defs>${hots}</svg><div class="tips" aria-hidden="true">${pills}</div></div>`;
 }
 function sizePills() {}
 

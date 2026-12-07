@@ -38,8 +38,8 @@
   --brown:    #7a5236;   /* 브라운 */
 
   /* 역할 (화면은 이것만 사용) */
-  --color-bg:        #fbf7ea;                   /* 페이지 배경: 미색 */
-  --color-sunken:    #f3ecda;                   /* 살짝 들어간 면 */
+  --color-bg:        #f8f6f0;                   /* 페이지 배경: 미색 */
+  --color-sunken:    #efece4;                   /* 살짝 들어간 면 */
   --color-card:      #fffdf8;
   --color-rule:      var(--paper-2);
   --color-rule-strong: var(--paper-3);
@@ -133,7 +133,7 @@ input, textarea { caret-color: var(--color-accent); }
 /* ---------- 2. 각 페이지 ---------- */
 .pages { min-height: 100vh; min-height: 100dvh; }
 .pages .wrap { padding-bottom: 120px; }
-.page-bar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); height: 60px; padding: 0 max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-right)) 0 max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-left)); background: rgb(251 247 234 / .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--color-text); }
+.page-bar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); height: 60px; padding: 0 max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-right)) 0 max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-left)); background: rgb(248 246 240 / .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--color-text); }
 .page-bar .back { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 42px; padding: 0 var(--space-3) 0 var(--space-1); margin-left: calc(-1 * var(--space-1)); border: 0; border-radius: 99px; background: none; font-weight: 600; font-size: .9rem; }
 .page-bar .back:hover { background: var(--color-sunken); }
 .page-name { text-align: center; line-height: 1.25; min-width: 0; }
@@ -1361,17 +1361,17 @@ function renderRoom() {
   const wood = "#8a5a3a", woodL = "#a8774f", ink = "#1d1b18", acc = "#1d1b18";
   let svg = "";
   // 벽과 바닥
-  svg += box(-0.5, -0.5, -0.6, 11.5, 0.5, 8.1, "#f3e9d2");
-  svg += box(-0.5, 0, -0.6, 0.5, 11, 8.1, "#faf2df");
-  svg += ry(0.01, 0, 11, 0, 0.35, "#dcc9a5") + rx(0.01, 0, 11, 0, 0.35, "#d2be98");
-  svg += box(0, 0, -0.6, 11, 11, 0.6, "#e6d3ad");
+  svg += box(-0.5, -0.5, -0.6, 11.5, 0.5, 8.1, "#efeadf");
+  svg += box(-0.5, 0, -0.6, 0.5, 11, 8.1, "#f8f5ee");
+  svg += ry(0.01, 0, 11, 0, 0.35, "#d9cfbd") + rx(0.01, 0, 11, 0, 0.35, "#cfc4b0");
+  svg += box(0, 0, -0.6, 11, 11, 0.6, "#e2d6c0");
   for (let i = 1; i < 11; i++) svg += line([i, 0, 0], [i, 11, 0], "rgb(120 90 50 / .14)");
   // 창문 (왼쪽 벽)
   svg += rx(0.02, 8.1, 10.4, 2.6, 5.6, "#fffdf6") + rx(0.03, 8.3, 10.2, 2.8, 5.4, "#e4e1d8");
   svg += line([0.04, 9.25, 2.8], [0.04, 9.25, 5.4], "#fffdf6", 2) + line([0.04, 8.3, 4.1], [0.04, 10.2, 4.1], "#fffdf6", 2);
   svg += rx(0.04, 8.4, 9.0, 4.3, 5.3, "rgb(255 255 255 / .45)");
   // 러그
-  svg += rz(0.01, 3.0, 9.8, 3.4, 9.9, "#d9c3a0") + rz(0.015, 3.3, 9.5, 3.7, 9.6, "#e8d8bc");
+  svg += rz(0.01, 3.0, 9.8, 3.4, 9.9, "#d6c9b2") + rz(0.015, 3.3, 9.5, 3.7, 9.6, "#e6ddcc");
 
   // 6 달력 (오른쪽 벽)
   let cal = ry(0.02, 1.6, 4.2, 3.3, 6.3, "#fffdf7") + ry(0.03, 1.6, 4.2, 5.7, 6.3, acc);

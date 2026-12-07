@@ -31,11 +31,11 @@
   --paper-1:  #f6f4ee;
   --paper-2:  #e7e2d6;
   --paper-3:  #cfc7b4;
-  --ink-9:    #1f2c45;
-  --ink-7:    #3d4a63;
-  --ink-5:    #6a7080;
-  --ink-3:    #9a9da6;
-  --tangerine:#e2552b;
+  --ink-9:    #1d1b18;   /* 검정 */
+  --ink-7:    #3d3934;
+  --ink-5:    #6f6a62;
+  --ink-3:    #a29c92;
+  --brown:    #7a5236;   /* 브라운 */
 
   /* 역할 (화면은 이것만 사용) */
   --color-bg:        #fbf7ea;                   /* 페이지 배경: 미색 */
@@ -47,11 +47,11 @@
   --color-text-2:    var(--ink-7);
   --color-muted:     var(--ink-5);
   --color-faint:     var(--ink-3);
-  --color-accent:    var(--tangerine);          /* 도장, 오늘, 선택 */
-  --color-accent-tint: #f8dccf;
+  --color-accent:    var(--brown);              /* 도장, 오늘, 선택 */
+  --color-accent-tint: #ebdfcc;
   --color-label:     #fffdf7;                  /* 청구기호 스티커 */
   --color-spine-paper: #ece5d3;                /* 흰 책등 */
-  --color-success:   #2e6b4a;
+  --color-success:   var(--ink-9);
   --color-danger:    #b8322a;
 
   /* 글꼴 */
@@ -62,9 +62,9 @@
   /* 간격 · 모서리 · 그림자 · 움직임 */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 56px;
   --radius-sm: 3px; --radius-md: 6px; --radius-lg: 12px;
-  --shadow-card: 0 1px 0 rgb(31 44 69 / .04), 0 2px 10px rgb(31 44 69 / .05);
-  --shadow-book: 0 2px 3px rgb(31 44 69 / .18), 0 10px 24px rgb(31 44 69 / .16);
-  --shadow-pop: 0 30px 70px rgb(31 44 69 / .3);
+  --shadow-card: 0 1px 0 rgb(29 27 24 / .04), 0 2px 10px rgb(29 27 24 / .05);
+  --shadow-book: 0 2px 3px rgb(29 27 24 / .18), 0 10px 24px rgb(29 27 24 / .16);
+  --shadow-pop: 0 30px 70px rgb(29 27 24 / .3);
   --ease: cubic-bezier(.16, 1, .3, 1);
   --dur: 220ms;
   --spine-scale: .66;
@@ -110,24 +110,17 @@ input, textarea { caret-color: var(--color-accent); }
 .intro h1 em { font-style: normal; color: var(--color-accent); }
 .intro .lead { margin: var(--space-3) 0 var(--space-5); color: var(--color-text-2); font-size: .95rem; }
 .intro-id { display: flex; gap: var(--space-3); align-items: stretch; flex-wrap: wrap; margin-bottom: var(--space-6); }
-.room-nav { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--space-3); }
-.room-nav button { width: 100%; display: flex; gap: var(--space-3); align-items: center; text-align: left; background: none; border: 0; padding: 7px 6px; border-radius: var(--radius-md); min-height: 44px; }
-.room-nav button:hover, .room-nav button.on { background: var(--color-card); }
-.room-nav .n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--color-accent); color: #fff; display: grid; place-items: center; font-family: var(--font-mono); font-size: .72rem; font-weight: 600; }
-.room-nav b { display: block; font-size: .88rem; line-height: 1.3; }
-.room-nav small { display: block; font-size: .72rem; color: var(--color-muted); line-height: 1.3; }
 .room svg { width: 100%; height: auto; display: block; overflow: visible; }
 .hot { cursor: pointer; outline: none; transition: transform 420ms var(--ease), filter 420ms var(--ease); }
-.hot:hover, .hot:focus-visible, .hot.on { transform: translateY(-7px); filter: drop-shadow(0 8px 6px rgb(31 44 69 / .22)) brightness(1.04); }
-.pin circle { fill: var(--color-accent); stroke: #fff; stroke-width: 2.5; }
-.pin .ring { fill: none; stroke: var(--color-accent); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: ping 2.4s var(--ease) infinite; }
-.pin text { fill: #fff; font-family: var(--font-mono); font-size: 12px; font-weight: 600; text-anchor: middle; pointer-events: none; }
-@keyframes ping { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
-.hot:focus-visible .pin circle:not(.ring) { stroke: var(--color-text); stroke-width: 3; }
+.hot:hover, .hot:focus-visible { transform: translateY(-7px); filter: drop-shadow(0 8px 6px rgb(29 27 24 / .22)) brightness(1.04); }
+.pill { opacity: 0; transform: translateY(6px); transition: opacity 220ms var(--ease), transform 320ms var(--ease); pointer-events: none; }
+.pill.show { opacity: 1; transform: none; }
+.pill rect, .pill path { fill: var(--color-text); }
+.pill text { fill: #fff; font-family: var(--font-body); font-size: 13px; }
+.pill text .d { fill: #c9c2b6; font-size: 11.5px; }
 .flash { animation: flash 1.6s var(--ease); border-radius: var(--radius-lg); }
 @keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px var(--color-accent-tint), 0 0 0 6px var(--color-accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (max-width: 900px) { .intro { grid-template-columns: 1fr; } .room { order: -1; margin: 0 -8px; } }
-@media (max-width: 420px) { .room-nav { grid-template-columns: 1fr 1fr; } .room-nav small { display: none; } }
 .card-id { display: grid; grid-template-columns: auto auto; gap: 2px var(--space-5); align-items: end; background: var(--color-card); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
 .card-id .k { font-family: var(--font-mono); font-size: .62rem; color: var(--color-muted); letter-spacing: .06em; }
 .card-id .v { font-size: .86rem; font-weight: 600; }
@@ -163,7 +156,7 @@ input, textarea { caret-color: var(--color-accent); }
   transition: transform 340ms var(--ease), box-shadow 340ms var(--ease);
 }
 .spine:hover { transform: translateY(-8px); }
-.spine[aria-pressed="true"] { transform: translateY(-22px); box-shadow: 0 14px 18px -12px rgb(31 44 69 / .55); }
+.spine[aria-pressed="true"] { transform: translateY(-22px); box-shadow: 0 14px 18px -12px rgb(29 27 24 / .55); }
 .spine .t { position: absolute; top: var(--pad-top, 14px); bottom: var(--lbl-h, 48px); left: 0; right: 0; writing-mode: vertical-rl; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; overflow: hidden; }
 .spine .t b { font-size: var(--fs); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; font-weight: 800; letter-spacing: -.02em; }
 .spine .t small { font-size: max(.52rem, calc(var(--fs) * .4)); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -322,7 +315,7 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: .84rem; min-wi
 
 /* ---------- 대화상자 ---------- */
 dialog { border: 0; padding: 0; border-radius: var(--radius-lg); background: var(--color-card); color: var(--color-text); box-shadow: var(--shadow-pop); width: min(680px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); }
-dialog::backdrop { background: rgb(31 44 69 / .5); }
+dialog::backdrop { background: rgb(29 27 24 / .5); }
 dialog[open] { animation: rise 280ms var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-4) var(--space-6); position: sticky; top: 0; background: var(--color-card); z-index: 3; border-bottom: 1px solid var(--color-rule); }
@@ -394,7 +387,7 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
     <div>
       <p class="lib" id="libName"></p>
       <h1 id="pageTitle">나의 <em>책장</em></h1>
-      <p class="lead">도서실 안 물건을 눌러 보세요. 각 기록으로 데려다줘요.</p>
+      <p class="lead">도서실 안 물건에 마우스를 올리거나 눌러 보세요. 각 기록으로 데려다줘요.</p>
       <div class="intro-id">
         <div class="card-id" aria-label="열람증">
           <span class="k">READER</span><span class="k">CLASS</span>
@@ -406,7 +399,6 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
           <button class="btn btn-icon" type="button" id="settingsBtn" aria-label="설정 · 백업" title="설정 · 백업"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
         </div>
       </div>
-      <ol class="room-nav no-print" id="roomNav" aria-label="바로 가기"></ol>
     </div>
     <div class="room no-print" id="room"></div>
   </header>
@@ -648,14 +640,14 @@ const CONFIG = {
   apiKeys: { data4library: "", nlk: "" },
   // 장르: code = 장르별 기본 분류번호(KDC), color = 책등·자동 표지 색
   genres: [
-    { id: "novel",   name: "소설",      code: "813", color: "#2d4a7a" },
-    { id: "essay",   name: "에세이",    code: "814", color: "#c4673e" },
-    { id: "poem",    name: "시",        code: "811", color: "#6e4f8a" },
-    { id: "science", name: "과학",      code: "400", color: "#2f6e5c" },
-    { id: "history", name: "역사·사회", code: "900", color: "#7c5a38" },
-    { id: "person",  name: "인물",      code: "990", color: "#b48a1f" },
-    { id: "comic",   name: "만화",      code: "657", color: "#b5435d" },
-    { id: "etc",     name: "기타",      code: "000", color: "#5b5f68" },
+    { id: "novel",   name: "소설",      code: "813", color: "#3a2c22" },
+    { id: "essay",   name: "에세이",    code: "814", color: "#a8774f" },
+    { id: "poem",    name: "시",        code: "811", color: "#6b5a4e" },
+    { id: "science", name: "과학",      code: "400", color: "#57553f" },
+    { id: "history", name: "역사·사회", code: "900", color: "#7a5236" },
+    { id: "person",  name: "인물",      code: "990", color: "#b8945f" },
+    { id: "comic",   name: "만화",      code: "657", color: "#8c4f3f" },
+    { id: "etc",     name: "기타",      code: "000", color: "#4a4642" },
   ],
   statuses: [
     { id: "done",    name: "다 읽음" },
@@ -1310,10 +1302,11 @@ function renderRoom() {
   const ry = (y, x0, x1, z0, z1, f, ex) => poly([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], f, ex);
   const rz = (z, x0, x1, y0, y1, f, ex) => poly([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], f, ex);
   const line = (a, b, col, w = 1) => `<polyline points="${P(...a)} ${P(...b)}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  const pills = [];
   const spot = (key, pin, inner) => {
     const s = ROOM_SPOTS.find((x) => x.key === key);
-    return `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.n}. ${s.name} — ${s.desc}"><title>${s.name}</title>${inner}
-      <g class="pin" transform="translate(${P(...pin)})"><circle class="ring" r="11"/><circle r="11"/><text y="4">${s.n}</text></g></g>`;
+    pills.push(`<g class="pill" id="pill-${key}" transform="translate(${P(...pin)})"><rect y="-34" height="30" rx="15"/><path d="M-6 -5 L0 2 L6 -5Z"/><text y="-14" text-anchor="middle"><tspan font-weight="700">${s.name}</tspan><tspan class="d" dx="8">${s.desc}</tspan></text></g>`);
+    return `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}">${inner}</g>`;
   };
 
   // 내 책에서 색 가져오기 (없으면 장르 색)
@@ -1326,7 +1319,7 @@ function renderRoom() {
   const month = todayStr().slice(0, 7);
   const finDays = new Set(state.books.filter((b) => b.status === "done" && (b.endDate || "").startsWith(month)).map((b) => Number(b.endDate.slice(8))));
 
-  const wood = "#8a5a3a", woodL = "#a8774f", ink = "#2b3a55", acc = "#e2552b";
+  const wood = "#8a5a3a", woodL = "#a8774f", ink = "#1d1b18", acc = "#1d1b18";
   let svg = "";
   // 벽과 바닥
   svg += box(-0.5, -0.5, -0.6, 11.5, 0.5, 8.1, "#f3e9d2");
@@ -1335,11 +1328,11 @@ function renderRoom() {
   svg += box(0, 0, -0.6, 11, 11, 0.6, "#e6d3ad");
   for (let i = 1; i < 11; i++) svg += line([i, 0, 0], [i, 11, 0], "rgb(120 90 50 / .14)");
   // 창문 (왼쪽 벽)
-  svg += rx(0.02, 8.1, 10.4, 2.6, 5.6, "#fffdf6") + rx(0.03, 8.3, 10.2, 2.8, 5.4, "#cfe4ea");
+  svg += rx(0.02, 8.1, 10.4, 2.6, 5.6, "#fffdf6") + rx(0.03, 8.3, 10.2, 2.8, 5.4, "#e4e1d8");
   svg += line([0.04, 9.25, 2.8], [0.04, 9.25, 5.4], "#fffdf6", 2) + line([0.04, 8.3, 4.1], [0.04, 10.2, 4.1], "#fffdf6", 2);
   svg += rx(0.04, 8.4, 9.0, 4.3, 5.3, "rgb(255 255 255 / .45)");
   // 러그
-  svg += rz(0.01, 3.0, 9.8, 3.4, 9.9, "#f2cdbb") + rz(0.015, 3.3, 9.5, 3.7, 9.6, "#f8ddd0");
+  svg += rz(0.01, 3.0, 9.8, 3.4, 9.9, "#d9c3a0") + rz(0.015, 3.3, 9.5, 3.7, 9.6, "#e8d8bc");
 
   // 6 달력 (오른쪽 벽)
   let cal = ry(0.02, 1.6, 4.2, 3.3, 6.3, "#fffdf7") + ry(0.03, 1.6, 4.2, 5.7, 6.3, acc);
@@ -1361,7 +1354,7 @@ function renderRoom() {
 
   // 4 코르크 게시판 + 메모지
   let cork = ry(0.02, 8.1, 10.7, 3.9, 6.3, "#a87b4f") + ry(0.03, 8.25, 10.55, 4.05, 6.15, "#d1a874");
-  const notes = Math.max(1, Math.min(wish.length, 6)), noteC = ["#fde68a", "#fbcfe8", "#bfe3d0", "#c7d8f5"];
+  const notes = Math.max(1, Math.min(wish.length, 6)), noteC = ["#fffaf0", "#f3e8d2", "#ebdcc2", "#fffdf7"];
   for (let i = 0; i < notes; i++) {
     const x = 8.45 + (i % 3) * 0.72, z = 5.25 - Math.floor(i / 3) * 0.95;
     cork += ry(0.04, x, x + 0.55, z, z + 0.62, wish.length ? noteC[i % 4] : "rgb(255 255 255 / .5)");
@@ -1388,9 +1381,9 @@ function renderRoom() {
   svg += spot("shelf", [1.2, 4.0, 7.0], sh);
 
   // 화분
-  svg += box(4.4, 0.4, 0, 0.7, 0.7, 0.8, "#c4673e");
+  svg += box(4.4, 0.4, 0, 0.7, 0.7, 0.8, "#9b6b45");
   [[4.75, 0.75, 1.5, 15], [4.5, 0.7, 1.25, 11], [5.0, 0.6, 1.3, 11], [4.8, 0.9, 1.95, 10]].forEach(([x, y, z, r]) => {
-    const [cx, cy] = P(x, y, z).split(","); svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#3f7d5c"/>`;
+    const [cx, cy] = P(x, y, z).split(","); svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#5f6b4e"/>`;
   });
 
   // 2 수납장 + 목표 유리병
@@ -1405,43 +1398,47 @@ function renderRoom() {
   svg += spot("year", [9.5, 1.1, 4.25], jar);
 
   // 3 책상 + 펼친 책 + 스탠드 + 의자
-  const rc = reading ? genreOf(reading.genre).color : "#2d4a7a";
+  const rc = reading ? genreOf(reading.genre).color : "#6e4b33";
   let desk = "";
   [[4.2, 4.5], [7.7, 4.5], [4.2, 6.5], [7.7, 6.5]].forEach(([x, y]) => (desk += box(x, y, 0, 0.18, 0.18, 1.6, "#6e4b33")));
   desk += box(4, 4.3, 1.6, 4.1, 2.5, 0.22, "#9b6b45");
-  desk += box(4.3, 4.6, 1.82, 0.9, 0.65, 0.14, "#2f6e5c") + box(4.35, 4.62, 1.96, 0.8, 0.6, 0.12, "#c4673e") + box(4.32, 4.6, 2.08, 0.85, 0.62, 0.12, "#6e4f8a");
+  desk += box(4.3, 4.6, 1.82, 0.9, 0.65, 0.14, "#3d3934") + box(4.35, 4.62, 1.96, 0.8, 0.6, 0.12, "#a8774f") + box(4.32, 4.6, 2.08, 0.85, 0.62, 0.12, "#6e4b33");
   desk += box(5.45, 5.0, 1.82, 1.8, 1.2, 0.05, rc) + box(5.5, 5.05, 1.87, 1.7, 1.1, 0.07, "#fffdf7");
   desk += line([6.35, 5.05, 1.95], [6.35, 6.15, 1.95], "#cfc7b4", 1.2);
   [[5.65, 5.3], [5.65, 5.6], [6.5, 5.3], [6.5, 5.6]].forEach(([x, y]) => (desk += line([x, y, 1.95], [x + 0.6, y, 1.95], "#c9c2b2", 1)));
   desk += box(7.1, 4.6, 1.82, 0.5, 0.5, 0.1, ink) + line([7.35, 4.85, 1.92], [7.35, 4.85, 3.2], ink, 2.5) + line([7.35, 4.85, 3.2], [6.85, 5.0, 3.45], ink, 2.5);
-  desk += box(6.45, 4.85, 3.15, 0.65, 0.55, 0.42, acc);
+  desk += box(6.45, 4.85, 3.15, 0.65, 0.55, 0.42, "#3d3934");
   desk += `<ellipse cx="${P(6.6, 5.5, 1.84).split(",")[0]}" cy="${P(6.6, 5.5, 1.84).split(",")[1]}" rx="34" ry="13" fill="rgb(255 230 160 / .35)"/>`;
-  [[5.35, 7.3], [6.75, 7.3], [5.35, 8.5], [6.75, 8.5]].forEach(([x, y]) => (desk += box(x, y, 0, 0.14, 0.14, 1.0, "#1f2c45")));
-  desk += box(5.25, 7.2, 1.0, 1.7, 1.45, 0.22, "#2d4a7a") + box(5.25, 8.45, 1.22, 1.7, 0.22, 1.5, "#2d4a7a");
+  [[5.35, 7.3], [6.75, 7.3], [5.35, 8.5], [6.75, 8.5]].forEach(([x, y]) => (desk += box(x, y, 0, 0.14, 0.14, 1.0, "#1d1b18")));
+  desk += box(5.25, 7.2, 1.0, 1.7, 1.45, 0.22, "#2e2a26") + box(5.25, 8.45, 1.22, 1.7, 0.22, 1.5, "#2e2a26");
   svg += spot("now", [6.3, 5.6, 2.75], desk);
 
   // 7 대출 데스크 + 장부
   let led = box(0.5, 8.2, 0, 3.1, 1.9, 1.5, "#6e4b33") + ry(10.11, 0.7, 3.4, 0.5, 0.56, "#5a3c28");
-  led += box(0.95, 8.55, 1.5, 2.1, 1.3, 0.06, "#7a2f25") + box(1.0, 8.6, 1.56, 2.0, 1.2, 0.1, "#fffdf7");
+  led += box(0.95, 8.55, 1.5, 2.1, 1.3, 0.06, "#3d3934") + box(1.0, 8.6, 1.56, 2.0, 1.2, 0.1, "#fffdf7");
   led += line([2.0, 8.6, 1.67], [2.0, 9.8, 1.67], "#cfc7b4", 1.2);
-  [8.85, 9.1, 9.35, 9.6].forEach((y) => (led += line([1.15, y, 1.67], [1.85, y, 1.67], "#b9c3d6", 1) + line([2.15, y, 1.67], [2.85, y, 1.67], "#b9c3d6", 1)));
+  [8.85, 9.1, 9.35, 9.6].forEach((y) => (led += line([1.15, y, 1.67], [1.85, y, 1.67], "#c9c2b2", 1) + line([2.15, y, 1.67], [2.85, y, 1.67], "#c9c2b2", 1)));
   led += rx(2.02, 9.8, 9.88, 1.15, 1.66, acc);
   svg += spot("ledger", [2.0, 9.2, 2.45], led);
 
   // 8 북카트 (+ 새 책)
   let cart = "";
   [[7.9, 8.7], [10.3, 8.7], [7.9, 9.8], [10.3, 9.8]].forEach(([x, y]) => {
-    cart += box(x, y, 0.3, 0.1, 0.1, 1.15, "#244f43");
-    const [cx, cy] = P(x + 0.05, y + 0.05, 0.15).split(","); cart += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#1f2c45"/>`;
+    cart += box(x, y, 0.3, 0.1, 0.1, 1.15, "#2e2a26");
+    const [cx, cy] = P(x + 0.05, y + 0.05, 0.15).split(","); cart += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#1d1b18"/>`;
   });
-  cart += box(7.8, 8.6, 0.35, 2.7, 1.3, 0.1, "#2f6e5c") + box(7.8, 8.6, 1.35, 2.7, 1.3, 0.1, "#2f6e5c");
+  cart += box(7.8, 8.6, 0.35, 2.7, 1.3, 0.1, "#3d3934") + box(7.8, 8.6, 1.35, 2.7, 1.3, 0.1, "#3d3934");
   let bx = 7.95;
   for (let i = 0; i < 6; i++) { const w = 0.22 + rnd() * 0.15, h = 0.75 + rnd() * 0.3; cart += box(bx, 8.8, 1.45, w, 0.85, h, cols[(i + 3) % cols.length]); bx += w + 0.05; }
   for (let i = 0; i < 3; i++) cart += box(8.1 + i * 0.6, 8.85, 0.45, 0.5, 0.8, 0.12, cols[(i + 5) % cols.length]);
   svg += spot("add", [9.15, 9.2, 2.75], cart);
 
-  $("#room").innerHTML = `<svg viewBox="-312 -262 624 618" role="group" aria-label="도서실 — 물건을 눌러 이동하세요">${svg}</svg>`;
-  $("#roomNav").innerHTML = ROOM_SPOTS.map((s) => `<li><button type="button" data-go="${s.key}"><span class="n">${s.n}</span><span><b>${s.name}</b><small>${s.desc}</small></span></button></li>`).join("");
+  $("#room").innerHTML = `<svg viewBox="-312 -262 624 618" role="group" aria-label="도서실 — 물건을 눌러 이동하세요">${svg}<g aria-hidden="true">${pills.join("")}</g></svg>`;
+  // 알약 너비를 글자 길이에 맞춤
+  document.querySelectorAll("#room .pill").forEach((g) => {
+    const w = g.querySelector("text").getBBox().width + 32;
+    const rc = g.querySelector("rect"); rc.setAttribute("x", -w / 2); rc.setAttribute("width", w);
+  });
 }
 // 이동
 function goTo(key) {
@@ -1517,12 +1514,13 @@ document.addEventListener("click", (e) => {
     $("#banner").hidden = true; ui.selId = null; render();
   }
 });
-// 방 물건 ↔ 바로 가기 목록 서로 강조, 키보드 Enter/Space로 이동
+// 방 물건에 올리면 검정 알약 설명, 키보드 Enter/Space로 이동
 document.addEventListener("keydown", (e) => { const g = e.target.closest && e.target.closest(".hot"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goTo(g.dataset.go); } });
+document.addEventListener("mouseleave", () => document.querySelectorAll("#room .pill.show").forEach((x) => x.classList.remove("show")));
 ["mouseover", "focusin"].forEach((ev) => document.addEventListener(ev, (e) => {
   const t = e.target.closest && e.target.closest("[data-go]");
-  document.querySelectorAll("[data-go].on").forEach((x) => x.classList.remove("on"));
-  if (t) document.querySelectorAll(`[data-go="${t.dataset.go}"]`).forEach((x) => x !== t && x.classList.add("on"));
+  document.querySelectorAll("#room .pill.show").forEach((x) => x.classList.remove("show"));
+  if (t) { const pl = document.getElementById("pill-" + t.dataset.go); if (pl) pl.classList.add("show"); }
 }));
 document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 let resizeTimer, lastW = innerWidth;

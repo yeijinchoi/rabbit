@@ -123,23 +123,33 @@ input, textarea { caret-color: var(--color-accent); }
 .hot .under, .hot .mv, .hot .fx { pointer-events: none; }
 .hot .under { opacity: 0; transition: opacity 120ms; }
 .hot .mv { opacity: 0; transform-box: fill-box; }
-.hot :is(.glow, .glow2, .flip, .stamp, .note, .mb, .pull) { opacity: 0; }
+.hot :is(.glow, .glow2, .flip, .stamp, .note, .mb, .pull, .sheet) { opacity: 0; }
 /* 책장: 책 한 권이 빠져나옴 */
-.hot:is(:hover, :focus-visible) .pull { animation: pull 1.8s cubic-bezier(.3,.7,.3,1) infinite; }
-@keyframes pull { 0% { opacity: 0; transform: translate(-16px, -3.4px); } 10% { opacity: 1; } 40%, 70% { opacity: 1; transform: none; } 92% { opacity: 1; transform: translate(-16px, -3.4px); } 100% { opacity: 0; transform: translate(-16px, -3.4px); } }
-.pull { filter: drop-shadow(2px 3px 2px rgb(60 40 25 / .25)); }
+/* 올리면 손가락으로 당기듯 스르륵 나와 멈춰 있고, 떼면 다시 밀려 들어감 */
+.hot .pull { transform: translate(-16px, -3.4px); filter: drop-shadow(2px 3px 2px rgb(60 40 25 / .25)); transition: transform 380ms cubic-bezier(.4,0,.6,1), opacity 120ms linear 360ms; }
+.hot:is(:hover, :focus-visible) .pull { opacity: 1; transform: none; transition: opacity 100ms linear, transform 620ms cubic-bezier(.22,.9,.3,1) 60ms; }
 .hot:is(:hover, :focus-visible) .under, .hot:is(:hover, :focus-visible) .mv { opacity: 1; }
-/* 달력: 한 장 넘기기 */
-.mv.flipup { transform-origin: 50% 6%; }
-.hot:is(:hover, :focus-visible) .mv.flipup { animation: flipup 1.4s cubic-bezier(.5,0,.3,1) infinite; }
-@keyframes flipup { 0%, 15% { transform: none; opacity: 1; } 60% { transform: scaleY(-.18) skewX(-6deg); opacity: 1; } 75%, 100% { transform: scaleY(-.18) skewX(-6deg); opacity: 0; } }
+/* 달력: 맨 앞 장이 고리 쪽으로 들려 올라가며 넘어감 (종이 한 장을 고리에 매달아 위로 접음) */
+.sheet { transform-origin: 0 0; }
+.sheet .pp { fill: #d6c8bc; }
+.sheet .gl { stroke: #c3b1a4; stroke-width: .007; fill: none; opacity: .8; }
+.hot:is(:hover, :focus-visible) .sheet { animation: sheet 2.6s cubic-bezier(.45,.05,.35,1) infinite; }
+.hot:is(:hover, :focus-visible) .sheet .pp { animation: sheetShade 2.6s cubic-bezier(.45,.05,.35,1) infinite; }
+@keyframes sheet {
+  0%, 8% { opacity: 0; transform: none; }
+  12% { opacity: 1; transform: none; }
+  30% { transform: scaleY(.82) skewX(-3deg); }
+  52% { opacity: 1; transform: scaleY(.06) skewX(-8deg); }
+  56%, 100% { opacity: 0; transform: scaleY(.06) skewX(-8deg); }
+}
+@keyframes sheetShade { 0%, 14% { fill: #d6c8bc; } 52%, 100% { fill: #b39e8f; } }
 /* 액자: 못에 걸려 흔들 */
 .mv.swing { transform-origin: 50% -4%; }
 .hot:is(:hover, :focus-visible) .mv.swing { animation: swing 1.5s ease-in-out infinite; }
 @keyframes swing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(4deg); } 75% { transform: rotate(-4deg); } }
 /* 북카트: 앞뒤로 굴러감 */
-.hot:is(:hover, :focus-visible) .mv.roll { animation: roll 1.6s cubic-bezier(.45,0,.3,1) infinite; }
-@keyframes roll { 0%, 100% { transform: none; } 40% { transform: translate(-16px, 7px); } 48% { transform: translate(-14px, 6px); } 80% { transform: translate(3px, -1px); } }
+.hot:is(:hover, :focus-visible) .mv.roll { animation: roll 2.4s cubic-bezier(.45,0,.35,1) infinite; }
+@keyframes roll { 0%, 100% { transform: none; } 45%, 55% { transform: translate(-14px, 6px); } }
 /* 책상: 스탠드 불 켜짐 + 책장 넘김 */
 .glow { fill: url(#lampGlow); mix-blend-mode: screen; }
 .glow2 { fill: #fff3cf; filter: blur(2px); }
@@ -235,10 +245,17 @@ input, textarea { caret-color: var(--color-accent); }
   position: relative; flex: none; width: var(--w); height: calc(var(--h) * var(--spine-scale)); border: 0; padding: 0;
   background: var(--c); color: #fff; overflow: hidden; border-radius: 1px 1px 0 0;
   box-shadow: inset 1px 0 0 rgb(255 255 255 / .2), inset -1px 0 0 rgb(0 0 0 / .18);
-  transition: transform 340ms var(--ease), box-shadow 340ms var(--ease);
+  transition: transform 340ms var(--ease), box-shadow 340ms var(--ease), width 560ms cubic-bezier(.3,.7,.2,1);
+  --cw: calc(var(--h) * var(--spine-scale) * .68);   /* 표지 너비 (높이의 68%) */
 }
 .spine:hover { transform: translateY(-8px); }
-.spine[aria-pressed="true"] { transform: translateY(-22px); box-shadow: 0 14px 18px -12px rgb(29 27 24 / .55); }
+.spine[aria-pressed="true"] { width: var(--cw); transform: translateY(-10px); box-shadow: 0 16px 20px -14px rgb(29 27 24 / .5); opacity: 1; }
+/* 고른 책: 책등이 옆으로 접히고 표지가 앞으로 돌아 나옴 */
+.spine .front { position: absolute; inset: 0; opacity: 0; transform-origin: left center; transform: perspective(520px) rotateY(80deg); transition: transform 420ms cubic-bezier(.4,0,.6,1), opacity 160ms linear 200ms; pointer-events: none; }
+.spine .front .cover { width: 100%; height: 100%; border-radius: 1px 3px 0 0; box-shadow: none; --fs: .82rem; }
+.spine[aria-pressed="true"] .front { opacity: 1; transform: none; transition: transform 620ms cubic-bezier(.2,.8,.25,1) 60ms, opacity 140ms linear 60ms; }
+.spine :is(.t, .lbl, .mark) { transform-origin: right center; transition: opacity 200ms linear 260ms, transform 460ms cubic-bezier(.3,.7,.2,1) 120ms; }
+.spine[aria-pressed="true"] :is(.t, .lbl, .mark) { opacity: 0; transform: scaleX(.15); transition: opacity 140ms linear, transform 380ms cubic-bezier(.4,0,.6,1); }
 .spine .t { position: absolute; top: var(--pad-top, 14px); bottom: var(--lbl-h, 40px); left: 0; right: 0; writing-mode: vertical-rl; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; overflow: hidden; }
 .spine .t b { font-size: var(--fs); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; font-weight: 800; letter-spacing: -.02em; }
 .spine .t small { font-size: max(.52rem, calc(var(--fs) * .4)); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -268,7 +285,7 @@ input, textarea { caret-color: var(--color-accent); }
   .spine.s1 { box-shadow: inset 0 9px 0 var(--c), inset 0 -34px 0 var(--c); --pad-top: 16px; }
   .spine .lbl { font-size: .46rem; padding: 2px 0 1px; bottom: 4px; left: 2px; right: 2px; }
   .spine:hover { transform: none; }
-  .spine[aria-pressed="true"] { transform: translateY(-14px); }
+  .spine[aria-pressed="true"] { transform: translateY(-8px); }
   .shelf-hint { font-family: var(--font-mono); font-size: .66rem; color: var(--color-muted); text-align: right; margin-top: 6px; }
 }
 @media (min-width: 641px) { .shelf-hint { display: none; } }
@@ -898,14 +915,16 @@ function renderShelf() {
     const items = books.map((b) => {
       const hs = hash(b.title + b.author);
       const w = Math.round(Math.max(22, Math.min(40, 15 + (Number(b.pages) || 220) / 20)) * (small ? .85 : 1));   // 책등 두께: 쪽수에 비례
-      return { b, w, hs };
+      return { b, w, hs, h: 220 + (hs % 9) * 9 };
     });
+    // 고른 책은 표지 너비만큼 넓어지니 그만큼 줄마다 자리를 남겨 둠
+    const slack = Math.max(0, ...items.map((it) => it.h * .66 * .68 - it.w));
     let rows = [[]];
     if (small) rows = [items];                       // 휴대폰: 한 줄로 옆으로 넘기기
     else {
       let used = 0;
       items.forEach((it) => {
-        if (used + it.w + 3 > avail && rows[rows.length - 1].length) { rows.push([]); used = 0; }
+        if (used + it.w + 3 > avail - slack && rows[rows.length - 1].length) { rows.push([]); used = 0; }
         rows[rows.length - 1].push(it);
         used += it.w + 3;
       });
@@ -913,25 +932,30 @@ function renderShelf() {
     const MAX_ROWS = 2;                              // 컴퓨터: 두 줄까지만 보이고 나머지는 '전체 보기'
     const hidden = rows.slice(MAX_ROWS).reduce((n, r) => n + r.length, 0);
     const shown = !small && !ui.shelfAll ? rows.slice(0, MAX_ROWS) : rows;
-    box.innerHTML = shown.map((r) => `<div class="row ${small ? "scroll" : ""}">${r.map(({ b, w, hs }) => {
+    box.innerHTML = shown.map((r) => `<div class="row ${small ? "scroll" : ""}">${r.map(({ b, w, hs, h }) => {
       const g = genreOf(b.genre), [c1, c2] = callNo(b);
       const style = b.cover ? "has-img" : "s" + (hs % 5);
-      const h = 220 + (hs % 9) * 9;
       const fs = Math.max(9, Math.min(15, w * .42));
       const cls = ["spine", style, b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
       const img = b.cover ? `;--img:url('${encodeURI(b.cover).replace(/'/g, "%27")}')` : "";
       return `<button class="${cls}" type="button" data-sel="${esc(b.id)}" aria-pressed="${ui.selId === b.id}" style="--c:${g.color};--w:${w}px;--h:${h}px;--fs:${fs}px${esc(img)}" aria-label="${esc(b.title)}, ${esc(statusName(b.status))}" title="${esc(b.title)}">
-        <span class="mark"></span><span class="t"><b>${esc(b.title)}</b>${w >= 34 && b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="lbl">${esc(c1)}<br>${esc(c2)}</span></button>`;
+        <span class="mark"></span><span class="t"><b>${esc(b.title)}</b>${w >= 34 && b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="lbl">${esc(c1)}<br>${esc(c2)}</span><span class="front" aria-hidden="true">${coverHTML(b)}</span></button>`;
     }).join("")}</div>`).join("")
       + (small && items.length > 6 ? `<div class="shelf-hint">← 옆으로 넘겨 보세요 →</div>` : "")
       + (!small && hidden ? `<div class="shelf-more"><button class="link" type="button" id="shelfAll">${ui.shelfAll ? "책장 접기" : `책장 전체 보기 (+${hidden}권)`}</button></div>` : "");
-    if (small) {
-      const sel = box.querySelector('.spine[aria-pressed="true"]');
-      if (sel) sel.parentNode.scrollLeft = sel.offsetLeft - sel.parentNode.clientWidth / 2 + sel.offsetWidth / 2;
-    }
+    if (small) centerSpine(false);
   }
   if (!ui.selId || !state.books.some((b) => b.id === ui.selId)) ui.selId = (books[0] || state.books[0]).id;
   renderReader();
+}
+
+// 휴대폰 한 줄 책장에서 고른 책을 가운데로
+function centerSpine(smooth) {
+  const sel = $('#shelf .spine[aria-pressed="true"]');
+  if (!sel || !sel.parentNode.classList.contains("scroll")) return;
+  const row = sel.parentNode, w = sel.offsetWidth;
+  const run = () => row.scrollTo({ left: sel.offsetLeft - row.clientWidth / 2 + Math.max(w, 100) / 2, behavior: smooth ? "smooth" : "auto" });
+  smooth ? setTimeout(run, 120) : run();
 }
 
 function renderReader() {
@@ -1422,7 +1446,10 @@ const ROOM_FX = {
   ledger: {
     fx: `<g class="stamp"><g transform="translate(300 667) rotate(-14) scale(1 .62)"><circle r="15" class="ink"/><circle r="11" class="ink thin"/><path class="ink thin" d="M-6 0 l4 4 l8 -9"/></g></g>`,
   },
-  cal: { move: "flipup" },
+  cal: {
+    // 종이 한 장 (단위 사각형을 달력 앞면에 맞춰 비스듬히 펼침. 위쪽 변이 고리)
+    fx: `<g transform="matrix(59,13,0,71,806,272)"><g class="sheet"><path class="pp" d="M0 0 H1 V1 H0Z"/><path class="gl" d="M0 0.360 H1"/><path class="gl" d="M0 0.520 H1"/><path class="gl" d="M0 0.680 H1"/><path class="gl" d="M0 0.840 H1"/><path class="gl" d="M0.143 .2 V1"/><path class="gl" d="M0.286 .2 V1"/><path class="gl" d="M0.429 .2 V1"/><path class="gl" d="M0.571 .2 V1"/><path class="gl" d="M0.714 .2 V1"/><path class="gl" d="M0.857 .2 V1"/></g></g>`,
+  },
   quote: { move: "swing", under: true },
   wish: {
     fx: `<g class="note"><polygon points="820,452 843,458 843,481 820,475" fill="#efe4d6" stroke="rgb(0 0 0 / .08)"/><circle cx="831.5" cy="457" r="2.6" fill="#6b4a33"/></g>`,
@@ -1431,7 +1458,11 @@ const ROOM_FX = {
     fx: `<clipPath id="jarClip"><path d="M895 440 H945 V560 Q920 585 895 560Z"/></clipPath><g clip-path="url(#jarClip)">` +
         [[908, "#e9d9c6"], [921, "#c9b49b"], [930, "#d8c7d0"], [915, "#b9c2b0"], [925, "#f1e7da"]].map(([x, c], i) => `<circle class="mb" style="--i:${i}" cx="${x}" cy="548" r="4.2" fill="${c}"/>`).join("") + `</g>`,
   },
-  add: { move: "roll", under: true },
+  add: {
+    move: "roll", under: true,
+    shadow: `<g class="floor-shadow"><polygon points="788,856 836,878 946,842 900,822" fill="rgb(70 50 35 / .16)" filter="url(#softShadow)"/>` +
+      [[792, 861], [836, 879], [942, 843]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="2.6" fill="rgb(50 35 25 / .35)" filter="url(#softShadow)"/>`).join("") + `</g>`,
+  },
 };
 function renderRoom() {
   let hots = "", pills = "";
@@ -1440,7 +1471,8 @@ function renderRoom() {
     const pp = pts.map((p) => p.join(",")).join(" ");
     let inner = "";
     if (part && fx.under) inner += `<image class="under" href="room/${key}-under.webp" x="${part[4]}" y="${part[5]}" width="${part[6]}" height="${part[7]}"/>`;
-    if (part && fx.move) inner += `<image class="mv ${fx.move}" href="room/${key}.webp" x="${part[0]}" y="${part[1]}" width="${part[2]}" height="${part[3]}"/>`;
+    // shadow: 물건과 함께 움직이는 바닥 그림자 (누끼에는 그림자가 없어서 따로 그림)
+    if (part && fx.move) inner += `<g class="mv ${fx.move}">${fx.shadow || ""}<image href="room/${key}.webp" x="${part[0]}" y="${part[1]}" width="${part[2]}" height="${part[3]}"/></g>`;
     if (fx.fx) inner += `<g class="fx">${fx.fx}</g>`;
     hots += `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}">${inner}<polygon class="hit" points="${pp}"/></g>`;
     const top = Math.min(...pts.map((p) => p[1]));
@@ -1448,7 +1480,7 @@ function renderRoom() {
     const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
     pills += `<div class="tip" id="tip-${key}" style="left:${(cx / ROOM_W * 100).toFixed(2)}%;top:${(top / ROOM_H * 100).toFixed(2)}%"><b>${s.name}</b><span>${s.desc}</span></div>`;
   }
-  $("#room").innerHTML = `<div class="room-box"><img src="${ROOM_IMG}" alt="" width="${ROOM_W}" height="${ROOM_H}" decoding="async"><svg viewBox="0 0 ${ROOM_W} ${ROOM_H}" role="group" aria-label="도서실 — 물건을 눌러 이동하세요"><defs><radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7b0" stop-opacity="0"/></radialGradient></defs>${hots}</svg><div class="tips" aria-hidden="true">${pills}</div></div>`;
+  $("#room").innerHTML = `<div class="room-box"><img src="${ROOM_IMG}" alt="" width="${ROOM_W}" height="${ROOM_H}" decoding="async"><svg viewBox="0 0 ${ROOM_W} ${ROOM_H}" role="group" aria-label="도서실 — 물건을 눌러 이동하세요"><defs><filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7b0" stop-opacity="0"/></radialGradient></defs>${hots}</svg><div class="tips" aria-hidden="true">${pills}</div></div>`;
 }
 function sizePills() {}
 
@@ -1587,8 +1619,16 @@ document.addEventListener("click", (e) => {
   else if (ds.edit) openEdit(ds.edit);
   else if (ds.sel) {
     ui.selId = ds.sel;
-    if (!shelfBooks().some((b) => b.id === ds.sel)) { ui.filter = "all"; ui.year = "all"; renderFilters(); }
-    renderShelf();
+    const spines = [...document.querySelectorAll("#shelf .spine")];
+    if (spines.some((x) => x.dataset.sel === ds.sel)) {
+      // 책장을 다시 그리지 않고 눌림만 바꿔야 책등→표지 전환이 이어서 움직임
+      spines.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.sel === ds.sel)));
+      renderReader();
+      centerSpine(true);
+    } else {
+      if (!shelfBooks().some((b) => b.id === ds.sel)) { ui.filter = "all"; ui.year = "all"; renderFilters(); }
+      renderShelf();
+    }
     if (t.hasAttribute("data-scroll") && view.page !== "shelf") goTo("shelf");
   }
   else if (ds.filter) { ui.filter = ds.filter; renderFilters(); renderShelf(); }

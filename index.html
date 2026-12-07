@@ -278,6 +278,9 @@ input, textarea { caret-color: var(--color-accent); }
 .spine.s4::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: currentColor; opacity: .5; box-shadow: 0 5px 0 currentColor; }
 .spine.has-img { background: var(--img) left center / auto 100% no-repeat, var(--c); color: #fff; box-shadow: inset 0 0 0 999px rgb(0 0 0 / .32); }
 .spine.has-img .t b { text-shadow: 0 1px 3px rgb(0 0 0 / .5); }
+/* 진짜 책등 그림: 글자는 그림에 있으니 숨기고, 도서관 청구기호 라벨만 위에 붙임 */
+.spine.has-spine { background: var(--spine-img) center / 100% 100% no-repeat, var(--c); box-shadow: inset 1px 0 0 rgb(255 255 255 / .25), inset -1px 0 0 rgb(0 0 0 / .14); }
+.spine.has-spine .t { visibility: hidden; }
 .shelf-more { display: flex; justify-content: center; margin-top: var(--space-3); }
 /* 휴대폰: 한 줄로 옆으로 넘겨 보기 */
 @media (max-width: 640px) {
@@ -810,6 +813,7 @@ const STORAGE_KEY = "reading-shelf-v1";
     pages, currentPage, startDate: "2026-03-02", endDate, rating: 0~5,
     oneLine, quote, thoughts,
     cover: 표지 주소(도서관 API) 또는 "data:image/..."(내 사진), 없으면 자동 표지,
+    spine: 책등 그림 주소 (있으면 책장에 진짜 책등으로 보임, 없으면 "" → 자동 책등),
     createdAt, demo: true(예시 책) }
 */
 const $ = (s) => document.querySelector(s);
@@ -1000,6 +1004,12 @@ function load() {
       const data = JSON.parse(raw);
       state.profile = { ...state.profile, ...(data.profile || {}) };
       state.books = Array.isArray(data.books) ? data.books : [];
+      // 예전에 넣은 예시 책(표지 없음)에 새 표지·책등 그림을 채워 줌
+      if (state.books.some((b) => b.demo && !b.cover)) {
+        const fresh = new Map(demoBooks().map((b) => [b.title, b]));
+        state.books = state.books.map((b) => (b.demo && !b.cover && fresh.has(b.title)
+          ? { ...b, cover: fresh.get(b.title).cover, spine: fresh.get(b.title).spine, publisher: b.publisher || fresh.get(b.title).publisher, isbn: b.isbn || fresh.get(b.title).isbn } : b));
+      }
     }
   } catch (e) { storageOk = false; }
 }
@@ -1087,6 +1097,22 @@ function renderFilters() {
 }
 
 // 책장: 분류번호 순서로 꽂고, 너비에 맞춰 줄바꿈. 책마다 두께·키·책등 디자인이 다름
+/* 책등 그림의 가로:세로 비율. 처음엔 모르니 그림을 받아 본 뒤 책장을 한 번 다시 그림 */
+const spineRatios = {};
+let spineRedraw = 0;
+function spineRatio(url) {
+  if (url in spineRatios) return spineRatios[url];
+  spineRatios[url] = 0;
+  const im = new Image();
+  im.onload = () => {
+    spineRatios[url] = im.naturalWidth / im.naturalHeight;
+    cancelAnimationFrame(spineRedraw);
+    spineRedraw = requestAnimationFrame(() => { if (state.books.length) renderShelf(); });
+  };
+  im.src = url;
+  return 0;
+}
+
 function renderShelf() {
   const box = $("#shelf");
   const books = shelfBooks();
@@ -1103,10 +1129,14 @@ function renderShelf() {
   } else {
     const small = innerWidth <= 640;
     const avail = box.clientWidth;
+    const scale = parseFloat(getComputedStyle(box).getPropertyValue("--spine-scale")) || .66;
     const items = books.map((b) => {
       const hs = hash(b.title + b.author);
-      const w = Math.round(Math.max(22, Math.min(40, 15 + (Number(b.pages) || 220) / 20)) * (small ? .85 : 1));   // 책등 두께: 쪽수에 비례
-      return { b, w, hs, h: 220 + (hs % 9) * 9 };
+      const h = 220 + (hs % 9) * 9;
+      let w = Math.round(Math.max(22, Math.min(40, 15 + (Number(b.pages) || 220) / 20)) * (small ? .85 : 1));   // 책등 두께: 쪽수에 비례
+      const r = b.spine ? spineRatio(b.spine) : 0;     // 책등 그림이 있으면 그림 비율대로
+      if (r) w = Math.round(Math.max(16, Math.min(64, h * scale * r * 1.6)));   // 실제 비율은 너무 얇아서 모두 1.6배로
+      return { b, w, hs, h };
     });
     // 고른 책은 표지 너비만큼 넓어지니 그만큼 줄마다 자리를 남겨 둠
     const slack = Math.max(0, ...items.map((it) => it.h * .66 * .68 - it.w));
@@ -1125,10 +1155,11 @@ function renderShelf() {
     const shown = !small && !ui.shelfAll ? rows.slice(0, MAX_ROWS) : rows;
     box.innerHTML = shown.map((r) => `<div class="row ${small ? "scroll" : ""}">${r.map(({ b, w, hs, h }) => {
       const g = genreOf(b.genre), [c1, c2] = callNo(b);
-      const style = b.cover ? "has-img" : "s" + (hs % 5);
+      const style = b.spine ? "has-spine" : b.cover ? "has-img" : "s" + (hs % 5);
       const fs = Math.max(9, Math.min(15, w * .42));
       const cls = ["spine", style, b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
-      const img = b.cover ? `;--img:url('${encodeURI(b.cover).replace(/'/g, "%27")}')` : "";
+      const cssUrl = (u) => `url('${encodeURI(u).replace(/'/g, "%27")}')`;
+      const img = (b.cover ? `;--img:${cssUrl(b.cover)}` : "") + (b.spine ? `;--spine-img:${cssUrl(b.spine)}` : "");
       return `<button class="${cls}" type="button" data-sel="${esc(b.id)}" aria-pressed="${ui.selId === b.id}" style="--c:${g.color};--w:${w}px;--h:${h}px;--fs:${fs}px${esc(img)}" aria-label="${esc(b.title)}, ${esc(statusName(b.status))}" title="${esc(b.title)}">
         <span class="mark"></span><span class="t"><b>${esc(b.title)}</b>${w >= 34 && b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="lbl">${esc(c1)}<br>${esc(c2)}</span><span class="front" aria-hidden="true">${coverHTML(b)}</span></button>`;
     }).join("")}</div>`).join("")
@@ -1472,6 +1503,7 @@ $("#editForm").addEventListener("submit", (e) => {
   let id = editing.id;
   if (id) {
     const i = state.books.findIndex((x) => x.id === id);
+    if (state.books[i].cover !== data.cover) data.spine = "";   // 표지를 바꾸면 예전 책등 그림은 맞지 않으니 뺌
     state.books[i] = { ...state.books[i], ...data };
   } else {
     id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1781,23 +1813,25 @@ function demoBooks() {
   const t = new Date(), Y = t.getFullYear(), M = t.getMonth();
   const d = (mo, day) => { const s = ymd(new Date(Y, M + mo, day)); return s > todayStr() ? todayStr() : s; };
   const raw = [
-    ["아몬드", "손원평", "813.7", "done", 264, d(-1, 3), d(-1, 9), 5, "감정을 배우는 일은 결국 사람을 배우는 일.", "누구도 그렇게 말해 주지 않았다. 괜찮다고."],
-    ["어린 왕자", "생텍쥐페리", "863", "done", 128, d(-1, 12), d(-1, 14), 4, "어른이 된 나에게 다시 읽힌 동화.", "가장 중요한 것은 눈에 보이지 않아."],
-    ["난중일기", "이순신", "911.05", "done", 312, d(-1, 15), d(-1, 27), 4, "일기 속 장군은 생각보다 자주 아팠다.", ""],
-    ["수학이 필요한 순간", "김민형", "410", "done", 304, d(0, 1), d(0, 6), 4, "수학은 생각하는 방법이었다.", ""],
-    ["시인 동주", "안소영", "813.7", "done", 320, d(0, 2), d(0, 6), 5, "부끄러움을 아는 사람의 용기.", "한 점 부끄럼이 없기를."],
-    ["하늘과 바람과 별과 시", "윤동주", "811.6", "done", 160, d(-1, 20), d(-1, 24), 5, "", "죽는 날까지 하늘을 우러러"],
-    ["사피엔스", "유발 하라리", "909", "done", 636, d(-2, 2), d(-2, 28), 4, "", ""],
-    ["코스모스", "칼 세이건", "443", "reading", 719, d(0, 2), "", 0, "", ""],
-    ["긴긴밤", "루리", "813.8", "reading", 144, d(0, 4), "", 0, "", ""],
-    ["나의 라임오렌지나무", "바스콘셀로스", "873", "done", 300, d(-2, 5), d(-2, 12), 5, "", ""],
-    ["페인트", "이희영", "813.7", "wish", 200, "", "", 0, "", ""],
-    ["이토록 평범한 미래", "김연수", "813.7", "wish", 280, "", "", 0, "", ""],
+    ["아몬드", "손원평", "813.7", "done", 236, d(-1, 3), d(-1, 9), 5, "감정을 배우는 일은 결국 사람을 배우는 일.", "누구도 그렇게 말해 주지 않았다. 괜찮다고.", "창비", "9788936456788", 1],
+    ["어린 왕자", "생텍쥐페리", "863", "done", 136, d(-1, 12), d(-1, 14), 4, "어른이 된 나에게 다시 읽힌 동화.", "가장 중요한 것은 눈에 보이지 않아.", "열린책들", "9788932917245", 1],
+    ["난중일기", "이순신", "911.05", "done", 424, d(-1, 15), d(-1, 27), 4, "일기 속 장군은 생각보다 자주 아팠다.", "", "서해문집", "9788974832230", 1],
+    ["수학이 필요한 순간", "김민형", "410", "done", 328, d(0, 1), d(0, 6), 4, "수학은 생각하는 방법이었다.", "", "인플루엔셜", "9791186560785", 0],
+    ["시인 동주", "안소영", "813.7", "done", 356, d(0, 2), d(0, 6), 5, "부끄러움을 아는 사람의 용기.", "한 점 부끄럼이 없기를.", "창비", "9788936434182", 1],
+    ["하늘과 바람과 별과 시", "윤동주", "811.6", "done", 256, d(-1, 20), d(-1, 24), 5, "", "죽는 날까지 하늘을 우러러", "소와다리", "9788998046682", 1],
+    ["사피엔스", "유발 하라리", "909", "done", 648, d(-2, 2), d(-2, 28), 4, "", "", "김영사", "9788934972464", 1],
+    ["코스모스", "칼 세이건", "443", "reading", 719, d(0, 2), "", 0, "", "", "사이언스북스", "9788983711892", 1],
+    ["긴긴밤", "루리", "813.8", "reading", 144, d(0, 4), "", 0, "", "", "문학동네", "9788954677158", 1],
+    ["나의 라임오렌지나무", "바스콘셀로스", "873", "done", 301, d(-2, 5), d(-2, 12), 5, "", "", "동녘", "9788972976196", 1],
+    ["페인트", "이희영", "813.7", "wish", 204, "", "", 0, "", "", "창비", "9788936456894", 1],
+    ["이토록 평범한 미래", "김연수", "813.7", "wish", 276, "", "", 0, "", "", "문학동네", "9788954680004", 1],
   ];
-  return raw.map(([title, author, kdc, status, pages, startDate, endDate, rating, oneLine, quote], i) => ({
-    id: "demo" + i, demo: true, createdAt: Date.now() + i, title, author, kdc, genre: genreFromKdc(kdc), status, pages,
+  // 표지·책등 그림: 알라딘에서 받아 demo/ 폴더에 넣어 둠 (파일 이름 = ISBN)
+  return raw.map(([title, author, kdc, status, pages, startDate, endDate, rating, oneLine, quote, publisher, isbn, hasSpine], i) => ({
+    id: "demo" + i, demo: true, createdAt: Date.now() + i, title, author, publisher, isbn, kdc, genre: genreFromKdc(kdc), status, pages,
     currentPage: status === "reading" ? Math.round(pages * (i % 2 ? .62 : .35)) : status === "done" ? pages : "",
-    startDate, endDate, rating, oneLine, quote, thoughts: "", cover: "",
+    startDate, endDate, rating, oneLine, quote, thoughts: "",
+    cover: `demo/${isbn}.jpg`, spine: hasSpine ? `demo/${isbn}-spine.jpg` : "",
   }));
 }
 

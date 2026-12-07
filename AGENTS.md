@@ -28,6 +28,7 @@ index.html             모든 화면·스타일·동작 (넷리파이가 저장�
 room.webp              첫 화면 3D 도서실 그림 (1600×1600, 좌표계는 1024×1024 기준)
 room/<key>.webp        물건 누끼 (마우스 올리면 움직이는 조각)
 room/<key>-under.webp  물건을 지운 빈 바닥/벽 조각 (누끼가 움직일 때 밑에 깔림)
+demo/<ISBN>.jpg       예시 책 표지, demo/<ISBN>-spine.jpg 예시 책 책등 (알라딘에서 받음, demoBooks()가 씀)
 apps-script/Code.gs    Apps Script (구글 시트 저장소) — 구글에 수동으로 붙여 넣어 배포
 안내서/                 사람용 안내서 (설정·고치는 법·요청문)
 README.md              기능 설명 (개발자용)
@@ -63,6 +64,7 @@ AGENTS.md              이 파일
   pages, currentPage, startDate: "2026-03-02", endDate, rating /* 0~5 */,
   oneLine, quote, thoughts,
   cover /* 도서관 표지 URL 또는 "data:image/..." 내 사진, 없으면 자동 표지 */,
+  spine /* 책등 그림 주소. 있으면 책장에 진짜 책등(그림 비율×1.6 너비), 없거나 ""면 자동 책등. 표지를 바꾸면 "" 로 비움 */,
   createdAt, demo }
 ```
 - **기존 항목 이름을 바꾸거나 지우지 말 것.** 새 항목 추가는 OK(없을 때의 기본값 처리 필수).

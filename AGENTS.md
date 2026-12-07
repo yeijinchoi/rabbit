@@ -37,7 +37,7 @@ AGENTS.md              이 파일
 `<key>` = shelf, now, wish, year, quote, cal, ledger, add
 
 ## 3. index.html 구조 (위에서부터)
-1. **`<script>` 학교 설정** — 파일 맨 위. `var 학교설정 = { 학교이름, 구글시트주소, 정보나루인증키, 국립중앙도서관인증키 }`. 요청자가 GitHub 웹 편집기로 직접 고치는 곳. **형태·이름·위치·값을 바꾸지 말 것.**
+1. **`<script>` 학교 설정** — 파일 맨 위. `var 학교설정 = { 학교이름, 구글시트주소, 국립중앙도서관인증키 }`. 요청자가 GitHub 웹 편집기로 직접 고치는 곳. **형태·이름·위치·값을 바꾸지 말 것.**
 2. **`<style>`** — 맨 위 `:root` 디자인 토큰 → 컴포넌트. 화면 순서대로 주석 구획.
 3. **`<body>`**
    - `#stage` 첫 화면: `.stage-top`(학교 이름 `#libName`, 제목 `#pageTitle`, 열람증 `.ticket`, 설정 `#settingsBtn`) + `#room`(3D 방) + `.hint`
@@ -50,7 +50,7 @@ AGENTS.md              이 파일
    - 저장: `load()`, `save()` — 시트 모드(`cloud.on`)면 `save()`가 `queuePush()`로 1초 뒤 시트 저장. 기기 모드면 localStorage(`STORAGE_KEY = "reading-shelf-v1"`)
    - 시트 연동: `callSheet()`, `loginSubmit()`, `startCloud()`, `pushCloud()`, `cloudPayload()`, `logoutCloud()`, `syncText()`
    - 그리기: `render()`가 전부 호출 → `renderRoom/Shelf/Reader/Year/Now/Wish/Quote/Cal/Ledger/Print`
-   - 책 검색: `searchBooks()` → `fromYes24()`(시트 모드일 때 `callSheet({action:"search"})`로 Code.gs가 대신 물어봄), `fromData4Library()`(정보나루 srchBooks), `fromNlk()`(국립중앙도서관 seoji). ISBN으로 합침. `canSearch()`로 검색 가능 여부
+   - 책 검색: `searchBooks()` → `fromYes24()`(시트 모드일 때 `callSheet({action:"search"})`로 Code.gs가 대신 물어봄), `fromNlk()`(국립중앙도서관 seoji). ISBN으로 합침. `canSearch()`로 검색 가능 여부
    - 책 편집: `openEdit()`, `openView()`, 설정: `openSettings()`
    - 3D 방: `ROOM_SPOTS`(물건 이름·설명, 휴대폰 이름표 `short`·위치 `m`), `ROOM_SHAPES`(클릭 영역 다각형), `ROOM_PARTS`(누끼 위치 `[x,y,w,h, underX,underY,underW,underH]`), `ROOM_FX`(물건별 움직임) — 좌표는 1024×1024 기준
    - 화면 이동: `PAGE_ORDER = ["shelf","now","wish","year","quote","cal","ledger"]`, 주소 끝 `#shelf` 등. `goTo()`, `showPage()`(방에서 물건 쪽으로 확대하며 이동), `showRoom()`, 브라우저 뒤로 가기·Esc 지원

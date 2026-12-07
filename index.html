@@ -12,7 +12,6 @@
 var 학교설정 = {
   학교이름: "○○중학교 도서실",          // 첫 화면 왼쪽 위에 보이는 이름
   구글시트주소: "https://script.google.com/macros/s/AKfycbyeJO4c5t07Z9GO5CzqwO8ZvubA9s1TM3XzIqfisr6ibwbA2hLv0CGHP8Wj_pK8SJgSmg/exec",                      // 매뉴얼 1단계에서 복사한 주소 (https://script.google.com/... 로 시작, /exec 로 끝)
-  정보나루인증키: "",                    // 도서관 정보나루 인증키 (없으면 빈칸 그대로)
   국립중앙도서관인증키: "",              // 국립중앙도서관 인증키 (없으면 빈칸 그대로)
 };
 </script>
@@ -28,7 +27,7 @@ var 학교설정 = {
          방 물건(data-go)을 누르면 같은 이름의 페이지로 확대 이동 → 대화상자들
     3) CONFIG   : 장르, 목표 권수 등 (학교 이름·시트 주소·인증키는 맨 위 '학교설정'에서)
     4) <script> : 동작. render* 함수가 화면 한 덩어리씩 그림.
-                  searchBooks() 가 국립중앙도서관 · 도서관 정보나루 API로 책을 찾음
+                  searchBooks() 가 예스24(시트를 거쳐) · 국립중앙도서관 API로 책을 찾음
   데이터는 브라우저 localStorage 에 저장됩니다. (키: STORAGE_KEY)
   ============================================================
 -->
@@ -637,7 +636,7 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
 
     <footer class="foot no-print">
       <span id="footNote"><b>구글 시트가 아직 연결되지 않았어요.</b> 선생님이 <b>index.html</b> 맨 위 '학교 설정'에 시트 주소를 넣으면 학번으로 저장돼요. 그전까지 적은 기록은 이 기기에만 남아요.</span>
-      <span>책 정보 · 예스24 / 국립중앙도서관 / 도서관 정보나루</span>
+      <span>책 정보 · 예스24 / 국립중앙도서관</span>
     </footer>
   </div>
 </main>
@@ -827,7 +826,7 @@ const CONFIG = {
   defaultGoal: 20,
   // 도서관 API 인증키. 선생님만 여기서 넣어요 (학생 화면에는 입력 칸이 없고 잠긴 상태로만 보여요).
   // (페이지 소스에 그대로 보이니, 학교용으로 발급받은 키만 넣으세요)
-  apiKeys: { data4library: (학교설정.정보나루인증키 || "").trim(), nlk: (학교설정.국립중앙도서관인증키 || "").trim() },
+  apiKeys: { nlk: (학교설정.국립중앙도서관인증키 || "").trim() },
   // 구글 시트 저장소: Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 넣으면
   // 학생이 학번 + 비밀번호로 들어가고 기록이 선생님 시트에 모여요. 비워 두면 이 기기 브라우저에만 저장돼요.
   // 만드는 법: README.md "구글 시트에 저장하기", 코드: apps-script/Code.gs
@@ -1395,9 +1394,9 @@ function renderPrint() {
     </tbody></table>`;
 }
 
-/* ============ 도서관 API: 국립중앙도서관(ISBN 서지정보) + 도서관 정보나루 ============ */
+/* ============ 책 검색 API: 예스24(Code.gs를 거쳐) + 국립중앙도서관(ISBN 서지정보) ============ */
 // 인증키는 선생님이 CONFIG.apiKeys에 넣어 둔 학교 키만 씀 (학생은 바꿀 수 없음)
-const keys = () => ({ d4l: CONFIG.apiKeys.data4library, nl: CONFIG.apiKeys.nlk });
+const keys = () => ({ nl: CONFIG.apiKeys.nlk });
 // KDC 분류번호 → 장르
 function genreFromKdc(k) {
   k = String(k || "").trim();
@@ -1413,18 +1412,6 @@ const cleanAuthor = (a) => String(a || "").replace(/(지은이|글|그림|저자
 const httpsUrl = (u) => (u ? String(u).trim().replace(/^http:\/\//, "https://") : "");
 const onlyIsbn = (q) => { const d = q.replace(/[-\s]/g, ""); return /^(\d{13}|\d{9}[\dX])$/i.test(d) ? d : ""; };
 
-async function fromData4Library(q, key) {
-  const isbn = onlyIsbn(q);
-  const url = `https://data4library.kr/api/srchBooks?authKey=${encodeURIComponent(key)}&${isbn ? "isbn13=" + isbn : "title=" + encodeURIComponent(q)}&pageNo=1&pageSize=12&format=json`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("서버 응답 " + res.status);
-  const data = await res.json();
-  if (data.response && data.response.error) throw new Error(data.response.error);
-  return ((data.response && data.response.docs) || []).map(({ doc }) => ({
-    src: "정보나루", title: doc.bookname, author: cleanAuthor(doc.authors), publisher: doc.publisher,
-    year: doc.publication_year, isbn: doc.isbn13, kdc: doc.class_no, cover: httpsUrl(doc.bookImageURL), pages: "",
-  }));
-}
 async function fromNlk(q, key) {
   const isbn = onlyIsbn(q);
   const url = `https://www.nl.go.kr/seoji/SearchApi.do?cert_key=${encodeURIComponent(key)}&result_style=json&page_no=1&page_size=12&${isbn ? "isbn=" + isbn : "title=" + encodeURIComponent(q)}`;
@@ -1453,13 +1440,12 @@ async function fromYes24(q) {
 // 예스24 분류 이름(예: 국내도서-자연과학)으로 장르를 어림. 모르면 빈칸
 const genreFromKind = (k) => [[/만화/, "comic"], [/에세이/, "essay"], [/시\b|시집/, "poem"], [/소설/, "novel"], [/과학|수학|IT|의학|공학/, "science"], [/역사|사회|정치|경제|인문/, "history"], [/인물|전기/, "person"]].reduce((g, [re, id]) => g || (re.test(k || "") ? id : ""), "");
 let yes24Off = false;                                  // 선생님이 예스24 키를 안 넣었으면 다음부터 묻지 않음
-const canSearch = () => { const k = keys(); return !!(k.d4l || k.nl || (cloud.on && !yes24Off)); };
+const canSearch = () => { const k = keys(); return !!(k.nl || (cloud.on && !yes24Off)); };
 
 // 여러 곳에 동시에 물어보고, 같은 ISBN은 합침 (표지·쪽수 서로 채움, 표지·책등은 예스24 것을 먼저)
 async function searchBooks(q) {
   const k = keys(), jobs = [];
   if (cloud.on && !yes24Off) jobs.push(["예스24", fromYes24(q)]);
-  if (k.d4l) jobs.push(["도서관 정보나루", fromData4Library(q, k.d4l)]);
   if (k.nl) jobs.push(["국립중앙도서관", fromNlk(q, k.nl)]);
   const settled = await Promise.allSettled(jobs.map((j) => j[1]));
   const errors = [], map = new Map();
@@ -1658,7 +1644,7 @@ function openSettings() {
   $("#s-class").value = p.klass || "";
   $("#s-goal").value = p.goal || CONFIG.defaultGoal;
   const k = keys(), lockIcon = `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
-  const names = [cloud.on && !yes24Off && "예스24", k.d4l && "도서관 정보나루", k.nl && "국립중앙도서관"].filter(Boolean);
+  const names = [cloud.on && !yes24Off && "예스24", k.nl && "국립중앙도서관"].filter(Boolean);
   $("#keyLock").innerHTML = names.length
     ? `${lockIcon}<div><b>도서관 검색 연결됨</b><br>학교에서 연결해 둔 곳(${names.join(" · ")})에서 표지와 쪽수를 찾아요. 바꿀 필요 없어요.</div>`
     : `${lockIcon}<div><b>도서관 검색이 아직 연결되지 않았어요</b><br>선생님이 인증키를 넣어 주면 쓸 수 있어요. 그동안은 책 정보를 직접 적어 주세요.</div>`;

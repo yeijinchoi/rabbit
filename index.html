@@ -38,7 +38,7 @@
   --brown:    #7a5236;   /* 브라운 */
 
   /* 역할 (화면은 이것만 사용) */
-  --color-bg:        #f8f6f0;                   /* 페이지 배경: 미색 */
+  --color-bg:        #f5eae3;                   /* 페이지 배경: 미색 */
   --color-sunken:    #efece4;                   /* 살짝 들어간 면 */
   --color-card:      #fffdf8;
   --color-rule:      var(--paper-2);
@@ -109,20 +109,29 @@ input, textarea { caret-color: var(--color-accent); }
 .brand h1 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
 .brand h1 em { font-style: normal; color: var(--color-accent); }
 .stage-act { display: flex; gap: var(--space-2); align-items: center; }
-.room { position: relative; min-height: 0; margin: var(--space-2) 0; transform-origin: 50% 50%; will-change: transform; }
-.room svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.room { position: relative; min-height: 0; margin: var(--space-2) 0; container-type: size; display: grid; place-items: center; transform-origin: 50% 50%; will-change: transform; }
+.room-box { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; }
+.room-box img, .room-box svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.room-box svg { overflow: visible; }
 .hint { margin: 0; text-align: center; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; color: var(--color-muted); }
 .stage-top, .hint { transition: opacity 360ms var(--ease); }
 .stage.leaving .stage-top, .stage.leaving .hint { opacity: 0; }
-.hot { cursor: pointer; outline: none; transition: transform 420ms var(--ease), filter 420ms var(--ease), opacity 420ms var(--ease); }
-.hot:hover, .hot:focus-visible { transform: translateY(-7px); filter: drop-shadow(0 8px 6px rgb(29 27 24 / .22)) brightness(1.04); }
-.stage.leaving .hot:not(.picked) { opacity: .25; }
-.stage.leaving .pill { opacity: 0; }
-.pill { opacity: 0; transform: translateY(6px); transition: opacity 220ms var(--ease), transform 320ms var(--ease); pointer-events: none; }
-.pill.show { opacity: 1; transform: none; }
-.pill rect, .pill path { fill: var(--color-text); }
-.pill text { fill: #fff; font-family: var(--font-body); font-size: 13px; }
-.pill text .d { fill: #c9c2b6; font-size: 11.5px; }
+.hot { cursor: pointer; outline: none; }
+.hot .hit { fill: transparent; }
+.hot .lift { pointer-events: none; opacity: 0; transition: opacity 300ms var(--ease), transform 420ms var(--ease), filter 420ms var(--ease); }
+.hot:hover .lift, .hot:focus-visible .lift { opacity: 1; transform: translateY(-5px); filter: brightness(1.05) saturate(1.1); }
+
+.hot:focus-visible .hit { stroke: var(--color-text); stroke-width: 2; stroke-dasharray: 6 5; }
+.room-box > img { transition: filter 420ms var(--ease); }
+.stage.leaving .room-box > img { filter: saturate(.6) brightness(1.08) opacity(.55); }
+.stage.leaving .hot.picked .lift { opacity: 1; }
+.tips { position: absolute; inset: 0; pointer-events: none; }
+.tip { position: absolute; transform: translate(-50%, calc(-100% - 2px)); display: flex; gap: 8px; align-items: baseline; white-space: nowrap; background: var(--color-text); color: #fff; border-radius: 99px; padding: 7px 16px; font-size: 13px; opacity: 0; transition: opacity 220ms var(--ease), transform 320ms var(--ease); }
+.tip::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--color-text); }
+.tip span { color: #c9c2b6; font-size: 11.5px; }
+.tip.show { opacity: 1; transform: translate(-50%, calc(-100% - 10px)); }
+.stage.leaving .tip { opacity: 0; }
+@media (max-width: 640px) { .tip span { display: none; } }
 .card-id { display: grid; grid-template-columns: auto auto; gap: 2px var(--space-5); align-items: end; background: var(--color-card); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
 .card-id .k { font-family: var(--font-mono); font-size: .62rem; color: var(--color-muted); letter-spacing: .06em; }
 .card-id .v { font-size: .86rem; font-weight: 600; }
@@ -133,7 +142,7 @@ input, textarea { caret-color: var(--color-accent); }
 /* ---------- 2. 각 페이지 ---------- */
 .pages { min-height: 100vh; min-height: 100dvh; }
 .pages .wrap { padding-bottom: 120px; }
-.page-bar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); height: 60px; padding: 0 max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-right)) 0 max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-left)); background: rgb(248 246 240 / .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--color-text); }
+.page-bar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); height: 60px; padding: 0 max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-right)) 0 max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-left)); background: rgb(245 234 227 / .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--color-text); }
 .page-bar .back { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 42px; padding: 0 var(--space-3) 0 var(--space-1); margin-left: calc(-1 * var(--space-1)); border: 0; border-radius: 99px; background: none; font-weight: 600; font-size: .9rem; }
 .page-bar .back:hover { background: var(--color-sunken); }
 .page-name { text-align: center; line-height: 1.25; min-width: 0; }
@@ -1323,166 +1332,36 @@ const ROOM_SPOTS = [
   { key: "ledger", n: 7, name: "도서 대장",       desc: "전체 목록" },
   { key: "add",    n: 8, name: "책 꽂기",         desc: "북카트에 새 책 싣기" },
 ];
-function shade(hex, a) {
-  const n = parseInt(hex.slice(1), 16), t = a > 0 ? 255 : 0, k = Math.abs(a);
-  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (t - v) * k));
-  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
-}
+// 방 그림(room.webp) 위 물건 영역. 좌표는 그림 픽셀 기준(ROOM_W × ROOM_H).
+// 그림을 바꾸면 이 숫자만 새 그림에 맞게 고치면 돼요. 뒤에 오는 것이 위에 놓여요.
+const ROOM_IMG = "room.webp", ROOM_W = 1024, ROOM_H = 1024; // 그림 실제 크기와 달라도 비율만 같으면 돼요
+const ROOM_SHAPES = {
+  shelf: [[68,262],[324,186],[326,602],[230,628],[72,606]],
+  wish: [[804,366],[938,394],[938,504],[804,474]],
+  quote: [[886,270],[954,286],[954,388],[886,372]],
+  cal: [[802,260],[868,272],[868,360],[802,348]],
+  year: [[753,520],[790,510],[893,528],[897,505],[943,505],[946,545],[978,572],[978,665],[935,684],[753,618]],
+  now: [[365,522],[538,470],[536,418],[592,416],[600,488],[632,498],[630,612],[592,640],[588,670],[470,670],[445,652],[372,664]],
+  ledger: [[42,626],[108,596],[412,700],[410,852],[332,890],[44,772]],
+  add: [[784,710],[898,672],[950,688],[950,846],[835,888],[784,862]],
+};
 function renderRoom() {
-  const S = 30, C = 0.8660254;
-  const P = (x, y, z) => `${((x - y) * C * S).toFixed(1)},${((x + y) * 0.5 * S - z * S).toFixed(1)}`;
-  const poly = (pts, fill, ex = "") => `<polygon points="${pts.map((p) => P(...p)).join(" ")}" fill="${fill}" ${ex}/>`;
-  const box = (x, y, z, w, d, h, col, ex = "") =>
-    `<g ${ex}>` +
-    poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], shade(col, .16)) +
-    poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], col) +
-    poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], shade(col, -.16)) + "</g>";
-  const rx = (x, y0, y1, z0, z1, f, ex) => poly([[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], f, ex);
-  const ry = (y, x0, x1, z0, z1, f, ex) => poly([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], f, ex);
-  const rz = (z, x0, x1, y0, y1, f, ex) => poly([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], f, ex);
-  const line = (a, b, col, w = 1) => `<polyline points="${P(...a)} ${P(...b)}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
-  const pills = [];
-  const spot = (key, pin, inner) => {
+  let defs = "", hots = "", pills = "";
+  for (const [key, pts] of Object.entries(ROOM_SHAPES)) {
+    if (!pts.length) continue;
     const s = ROOM_SPOTS.find((x) => x.key === key);
-    pills.push(`<g class="pill" id="pill-${key}" transform="translate(${P(...pin)})"><rect y="-34" height="30" rx="15"/><path d="M-6 -5 L0 2 L6 -5Z"/><text y="-14" text-anchor="middle"><tspan font-weight="700">${s.name}</tspan><tspan class="d" dx="8">${s.desc}</tspan></text></g>`);
-    return `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}">${inner}</g>`;
-  };
-
-  // 내 책에서 색 가져오기 (없으면 장르 색)
-  const cols = state.books.length ? state.books.map((b) => genreOf(b.genre).color) : CONFIG.genres.map((g) => g.color);
-  let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  const y0 = String(new Date().getFullYear());
-  const done = state.books.filter((b) => b.status === "done" && (b.endDate || "").startsWith(y0));
-  const wish = state.books.filter((b) => b.status === "wish");
-  const reading = state.books.find((b) => b.status === "reading");
-  const month = todayStr().slice(0, 7);
-  const finDays = new Set(state.books.filter((b) => b.status === "done" && (b.endDate || "").startsWith(month)).map((b) => Number(b.endDate.slice(8))));
-
-  const wood = "#8a5a3a", woodL = "#a8774f", ink = "#1d1b18", acc = "#1d1b18";
-  let svg = "";
-  // 벽과 바닥
-  svg += box(-0.5, -0.5, -0.6, 11.5, 0.5, 8.1, "#efeadf");
-  svg += box(-0.5, 0, -0.6, 0.5, 11, 8.1, "#f8f5ee");
-  svg += ry(0.01, 0, 11, 0, 0.35, "#d9cfbd") + rx(0.01, 0, 11, 0, 0.35, "#cfc4b0");
-  svg += box(0, 0, -0.6, 11, 11, 0.6, "#e2d6c0");
-  for (let i = 1; i < 11; i++) svg += line([i, 0, 0], [i, 11, 0], "rgb(120 90 50 / .14)");
-  // 창문 (왼쪽 벽)
-  svg += rx(0.02, 8.1, 10.4, 2.6, 5.6, "#fffdf6") + rx(0.03, 8.3, 10.2, 2.8, 5.4, "#e4e1d8");
-  svg += line([0.04, 9.25, 2.8], [0.04, 9.25, 5.4], "#fffdf6", 2) + line([0.04, 8.3, 4.1], [0.04, 10.2, 4.1], "#fffdf6", 2);
-  svg += rx(0.04, 8.4, 9.0, 4.3, 5.3, "rgb(255 255 255 / .45)");
-  // 러그
-  svg += rz(0.01, 3.0, 9.8, 3.4, 9.9, "#d6c9b2") + rz(0.015, 3.3, 9.5, 3.7, 9.6, "#e6ddcc");
-
-  // 6 달력 (오른쪽 벽)
-  let cal = ry(0.02, 1.6, 4.2, 3.3, 6.3, "#fffdf7") + ry(0.03, 1.6, 4.2, 5.7, 6.3, acc);
-  cal += line([2.0, 0.04, 6.4], [2.0, 0.04, 6.0], ink, 2) + line([3.8, 0.04, 6.4], [3.8, 0.04, 6.0], ink, 2);
-  const first = (new Date(new Date().getFullYear(), new Date().getMonth(), 1).getDay() + 6) % 7;
-  for (let i = 0; i < 35; i++) {
-    const day = i - first + 1, c = i % 7, r = Math.floor(i / 7);
-    const x = 1.78 + c * 0.335, z = 5.3 - r * 0.38;
-    const fill = finDays.has(day) ? acc : day > 0 && day <= 31 ? "#e3dccb" : "transparent";
-    cal += ry(0.035, x, x + 0.22, z, z + 0.24, fill);
+    const pp = pts.map((p) => p.join(",")).join(" ");
+    defs += `<mask id="clip-${key}" maskUnits="userSpaceOnUse" x="0" y="0" width="${ROOM_W}" height="${ROOM_H}"><polygon points="${pp}" fill="#fff" filter="url(#feather)"/></mask>`;
+    hots += `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}"><image class="lift" href="${ROOM_IMG}" width="${ROOM_W}" height="${ROOM_H}" mask="url(#clip-${key})"/><polygon class="hit" points="${pp}"/></g>`;
+    const top = Math.min(...pts.map((p) => p[1]));
+    const xs = pts.filter((p) => p[1] < top + 40).map((p) => p[0]);
+    const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
+    pills += `<div class="tip" id="tip-${key}" style="left:${(cx / ROOM_W * 100).toFixed(2)}%;top:${(top / ROOM_H * 100).toFixed(2)}%"><b>${s.name}</b><span>${s.desc}</span></div>`;
   }
-  svg += spot("cal", [2.9, 0, 7.0], cal);
-
-  // 5 액자
-  let fr = ry(0.02, 4.9, 7.6, 3.7, 6.0, "#6b4a33") + ry(0.03, 5.08, 7.42, 3.88, 5.82, "#fffaf0");
-  fr += ry(0.04, 5.3, 5.62, 5.25, 5.6, acc);
-  [5.0, 4.75, 4.5, 4.25].forEach((z, i) => (fr += ry(0.04, 5.35, 7.15 - (i % 2) * 0.5 - (i === 3 ? 0.6 : 0), z, z + 0.09, "#b9b3a6")));
-  svg += spot("quote", [6.25, 0, 6.7], fr);
-
-  // 4 코르크 게시판 + 메모지
-  let cork = ry(0.02, 8.1, 10.7, 3.9, 6.3, "#a87b4f") + ry(0.03, 8.25, 10.55, 4.05, 6.15, "#d1a874");
-  const notes = Math.max(1, Math.min(wish.length, 6)), noteC = ["#fffaf0", "#f3e8d2", "#ebdcc2", "#fffdf7"];
-  for (let i = 0; i < notes; i++) {
-    const x = 8.45 + (i % 3) * 0.72, z = 5.25 - Math.floor(i / 3) * 0.95;
-    cork += ry(0.04, x, x + 0.55, z, z + 0.62, wish.length ? noteC[i % 4] : "rgb(255 255 255 / .5)");
-    cork += `<circle cx="${P(x + 0.27, 0.05, z + 0.55).split(",")[0]}" cy="${P(x + 0.27, 0.05, z + 0.55).split(",")[1]}" r="2.4" fill="${acc}"/>`;
-  }
-  svg += spot("wish", [9.4, 0, 6.95], cork);
-
-  // 1 벽 책장 (왼쪽 벽) — 내 책 색으로 책등 채우기
-  let sh = box(0, 0.7, 0, 1.2, 6.6, 6.3, wood) + rx(1.21, 0.9, 7.1, 0.25, 6.05, "#3e2a1c");
-  const levels = [0.3, 1.75, 3.2, 4.65];
-  let ci = 0;
-  levels.forEach((L) => {
-    sh += rx(1.215, 0.9, 7.1, L - 0.1, L, woodL);
-    let y = 1.0;
-    while (y < 6.85) {
-      const w = 0.2 + rnd() * 0.2, h = 0.8 + rnd() * 0.45;
-      if (y + w > 7.0) break;
-      const col = cols[ci++ % cols.length];
-      sh += rx(1.22, y, y + w, L, L + h, col) + rx(1.225, y, y + w, L + h - 0.12, L + h - 0.06, "rgb(255 255 255 / .35)");
-      y += w + 0.02 + (rnd() < 0.12 ? 0.25 : 0);
-    }
-  });
-  sh += rx(1.215, 0.9, 7.1, 5.95, 6.05, woodL);
-  svg += spot("shelf", [1.2, 4.0, 7.0], sh);
-
-  // 화분
-  svg += box(4.4, 0.4, 0, 0.7, 0.7, 0.8, "#9b6b45");
-  [[4.75, 0.75, 1.5, 15], [4.5, 0.7, 1.25, 11], [5.0, 0.6, 1.3, 11], [4.8, 0.9, 1.95, 10]].forEach(([x, y, z, r]) => {
-    const [cx, cy] = P(x, y, z).split(","); svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#5f6b4e"/>`;
-  });
-
-  // 2 수납장 + 목표 유리병
-  let jar = box(8.4, 0.4, 0, 2.2, 1.3, 1.9, "#c7a57a") + ry(1.71, 8.6, 10.4, 1.0, 1.05, "#a88a62") + ry(1.71, 9.35, 9.65, 1.25, 1.33, "#7d6446");
-  const dots = Math.min(done.length, 28);
-  for (let i = 0; i < dots; i++) {
-    const [cx, cy] = P(9.05 + (i % 4) * 0.24, 1.15, 2.05 + Math.floor(i / 4) * 0.2).split(",");
-    jar += `<circle cx="${cx}" cy="${cy}" r="3.6" fill="${cols[i % cols.length]}"/>`;
-  }
-  jar += box(8.95, 0.65, 1.9, 1.1, 0.9, 1.45, "#e6f2f5", 'opacity=".5"');
-  jar += box(8.9, 0.6, 3.35, 1.2, 1.0, 0.2, acc);
-  svg += spot("year", [9.5, 1.1, 4.25], jar);
-
-  // 3 책상 + 펼친 책 + 스탠드 + 의자
-  const rc = reading ? genreOf(reading.genre).color : "#6e4b33";
-  let desk = "";
-  [[4.2, 4.5], [7.7, 4.5], [4.2, 6.5], [7.7, 6.5]].forEach(([x, y]) => (desk += box(x, y, 0, 0.18, 0.18, 1.6, "#6e4b33")));
-  desk += box(4, 4.3, 1.6, 4.1, 2.5, 0.22, "#9b6b45");
-  desk += box(4.3, 4.6, 1.82, 0.9, 0.65, 0.14, "#3d3934") + box(4.35, 4.62, 1.96, 0.8, 0.6, 0.12, "#a8774f") + box(4.32, 4.6, 2.08, 0.85, 0.62, 0.12, "#6e4b33");
-  desk += box(5.45, 5.0, 1.82, 1.8, 1.2, 0.05, rc) + box(5.5, 5.05, 1.87, 1.7, 1.1, 0.07, "#fffdf7");
-  desk += line([6.35, 5.05, 1.95], [6.35, 6.15, 1.95], "#cfc7b4", 1.2);
-  [[5.65, 5.3], [5.65, 5.6], [6.5, 5.3], [6.5, 5.6]].forEach(([x, y]) => (desk += line([x, y, 1.95], [x + 0.6, y, 1.95], "#c9c2b2", 1)));
-  desk += box(7.1, 4.6, 1.82, 0.5, 0.5, 0.1, ink) + line([7.35, 4.85, 1.92], [7.35, 4.85, 3.2], ink, 2.5) + line([7.35, 4.85, 3.2], [6.85, 5.0, 3.45], ink, 2.5);
-  desk += box(6.45, 4.85, 3.15, 0.65, 0.55, 0.42, "#3d3934");
-  desk += `<ellipse cx="${P(6.6, 5.5, 1.84).split(",")[0]}" cy="${P(6.6, 5.5, 1.84).split(",")[1]}" rx="34" ry="13" fill="rgb(255 230 160 / .35)"/>`;
-  [[5.35, 7.3], [6.75, 7.3], [5.35, 8.5], [6.75, 8.5]].forEach(([x, y]) => (desk += box(x, y, 0, 0.14, 0.14, 1.0, "#1d1b18")));
-  desk += box(5.25, 7.2, 1.0, 1.7, 1.45, 0.22, "#2e2a26") + box(5.25, 8.45, 1.22, 1.7, 0.22, 1.5, "#2e2a26");
-  svg += spot("now", [6.3, 5.6, 2.75], desk);
-
-  // 7 대출 데스크 + 장부
-  let led = box(0.5, 8.2, 0, 3.1, 1.9, 1.5, "#6e4b33") + ry(10.11, 0.7, 3.4, 0.5, 0.56, "#5a3c28");
-  led += box(0.95, 8.55, 1.5, 2.1, 1.3, 0.06, "#3d3934") + box(1.0, 8.6, 1.56, 2.0, 1.2, 0.1, "#fffdf7");
-  led += line([2.0, 8.6, 1.67], [2.0, 9.8, 1.67], "#cfc7b4", 1.2);
-  [8.85, 9.1, 9.35, 9.6].forEach((y) => (led += line([1.15, y, 1.67], [1.85, y, 1.67], "#c9c2b2", 1) + line([2.15, y, 1.67], [2.85, y, 1.67], "#c9c2b2", 1)));
-  led += rx(2.02, 9.8, 9.88, 1.15, 1.66, acc);
-  svg += spot("ledger", [2.0, 9.2, 2.45], led);
-
-  // 8 북카트 (+ 새 책)
-  let cart = "";
-  [[7.9, 8.7], [10.3, 8.7], [7.9, 9.8], [10.3, 9.8]].forEach(([x, y]) => {
-    cart += box(x, y, 0.3, 0.1, 0.1, 1.15, "#2e2a26");
-    const [cx, cy] = P(x + 0.05, y + 0.05, 0.15).split(","); cart += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#1d1b18"/>`;
-  });
-  cart += box(7.8, 8.6, 0.35, 2.7, 1.3, 0.1, "#3d3934") + box(7.8, 8.6, 1.35, 2.7, 1.3, 0.1, "#3d3934");
-  let bx = 7.95;
-  for (let i = 0; i < 6; i++) { const w = 0.22 + rnd() * 0.15, h = 0.75 + rnd() * 0.3; cart += box(bx, 8.8, 1.45, w, 0.85, h, cols[(i + 3) % cols.length]); bx += w + 0.05; }
-  for (let i = 0; i < 3; i++) cart += box(8.1 + i * 0.6, 8.85, 0.45, 0.5, 0.8, 0.12, cols[(i + 5) % cols.length]);
-  svg += spot("add", [9.15, 9.2, 2.75], cart);
-
-  $("#room").innerHTML = `<svg viewBox="-312 -262 624 618" role="group" aria-label="도서실 — 물건을 눌러 이동하세요">${svg}<g aria-hidden="true">${pills.join("")}</g></svg>`;
-  sizePills();
+  $("#room").innerHTML = `<div class="room-box"><img src="${ROOM_IMG}" alt="" width="${ROOM_W}" height="${ROOM_H}" decoding="async"><svg viewBox="0 0 ${ROOM_W} ${ROOM_H}" role="group" aria-label="도서실 — 물건을 눌러 이동하세요"><defs><filter id="feather" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="5"/></filter>${defs}</defs>${hots}</svg><div class="tips" aria-hidden="true">${pills}</div></div>`;
 }
-// 알약 너비를 글자 길이에 맞춤 (방이 보일 때만 잴 수 있음)
-function sizePills() {
-  if ($("#stage").hidden) return;
-  document.querySelectorAll("#room .pill").forEach((g) => {
-    const w = g.querySelector("text").getBBox().width + 32;
-    const rc = g.querySelector("rect"); rc.setAttribute("x", -w / 2); rc.setAttribute("width", w);
-  });
-}
+function sizePills() {}
+
 /* ============ 화면 이동: 도서실 ↔ 각 페이지 ============
    주소 끝 #shelf, #cal 처럼 페이지 이름이 붙어요. 브라우저 뒤로 가기도 됩니다. */
 const PAGE_ORDER = ["shelf", "now", "wish", "year", "quote", "cal", "ledger"];
@@ -1641,11 +1520,11 @@ document.addEventListener("click", (e) => {
 });
 // 방 물건에 올리면 검정 알약 설명, 키보드 Enter/Space로 이동
 document.addEventListener("keydown", (e) => { const g = e.target.closest && e.target.closest(".hot"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goTo(g.dataset.go); } });
-document.addEventListener("mouseleave", () => document.querySelectorAll("#room .pill.show").forEach((x) => x.classList.remove("show")));
+document.addEventListener("mouseleave", () => document.querySelectorAll("#room .tip.show").forEach((x) => x.classList.remove("show")));
 ["mouseover", "focusin"].forEach((ev) => document.addEventListener(ev, (e) => {
   const t = e.target.closest && e.target.closest("[data-go]");
-  document.querySelectorAll("#room .pill.show").forEach((x) => x.classList.remove("show"));
-  if (t) { const pl = document.getElementById("pill-" + t.dataset.go); if (pl) pl.classList.add("show"); }
+  document.querySelectorAll("#room .tip.show").forEach((x) => x.classList.remove("show"));
+  if (t && t.closest("#room")) { const pl = document.getElementById("tip-" + t.dataset.go); if (pl) pl.classList.add("show"); }
 }));
 document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 let resizeTimer, lastW = innerWidth;

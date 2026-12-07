@@ -1,0 +1,31 @@
+# master에 새 내용이 올라올 때마다 선생님용 묶음(zip)을 만들어
+# 늘 같은 주소(Releases의 teacher-latest)에 새로 올려 둠
+name: 선생님용 묶음 만들기
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: teacher-package
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install markdown
+      - run: python .github/teacher/build.py dist
+      - name: 같은 주소에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTE="선생님용 '나의 책장' 최신 파일이에요. 아래 my-bookshelf-for-teachers.zip 을 받아 압축을 풀고 '안내서 먼저 읽기.html'부터 열어 주세요. (마지막 갱신: $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M'))"
+          if gh release view teacher-latest >/dev/null 2>&1; then
+            gh release edit teacher-latest --title "선생님용 최신 파일" --notes "$NOTE" --latest
+          else
+            gh release create teacher-latest --title "선생님용 최신 파일" --notes "$NOTE" --latest --target "$GITHUB_SHA"
+          fi
+          gh release upload teacher-latest dist/my-bookshelf-for-teachers.zip --clobber

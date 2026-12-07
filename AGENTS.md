@@ -33,6 +33,7 @@ apps-script/Code.gs    Apps Script (구글 시트 저장소) — 구글에 수�
 안내서/                 사람용 안내서 (설정·고치는 법·요청문)
 README.md              기능 설명 (개발자용)
 AGENTS.md              이 파일
+.github/teacher/build.py  선생님용 묶음 만들기 (master에 올라오면 Actions가 실행 → Releases의 teacher-latest에 zip을 새로 올림)
 ```
 `<key>` = shelf, now, wish, year, quote, cal, ledger, add
 
@@ -102,4 +103,5 @@ AGENTS.md              이 파일
 - [ ] 화면 글은 중학생이 읽기 쉬운 존댓말(~해요).
 - [ ] 키보드로도 쓸 수 있게(버튼은 `<button>`, 대화상자는 `<dialog>`), 그림에는 `alt` 또는 `aria-label`.
 - [ ] 콘솔 오류 없이 동작.
+- [ ] 포트폴리오 전용 코드(체험 계정 `DEMO`, 내 시트 주소)는 `.github/teacher/build.py`가 선생님용 묶음에서 지움. 이런 코드를 새로 넣거나 모양을 바꾸면 그 파일의 지우는 규칙도 맞춰 고칠 것 (남아 있으면 묶음 만들기가 멈춤).
 - [ ] 파일 맨 위 '학교 설정' 값(학교 이름·시트 주소·인증키)은 요청자가 직접 넣은 값이니 바꾸지 말 것.

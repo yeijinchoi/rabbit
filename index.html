@@ -55,9 +55,10 @@
   --color-danger:    #b8322a;
 
   /* 글꼴 */
-  --font-display: "Gowun Batang", "Noto Serif KR", serif;
+  --font-display: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-quote: "Gowun Batang", "Noto Serif KR", serif;   /* 마음에 남은 문장만 */
   --font-body: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "D2Coding", monospace;
+  --font-mono: "IBM Plex Mono", "Pretendard Variable", Pretendard, ui-monospace, monospace;
 
   /* 간격 · 모서리 · 그림자 · 움직임 */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 56px;
@@ -105,21 +106,21 @@ input, textarea { caret-color: var(--color-accent); }
 /* ---------- 1. 도서실 (첫 화면) ---------- */
 .stage { position: relative; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; padding: max(var(--space-5), env(safe-area-inset-top)) max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-right)) max(var(--space-5), env(safe-area-inset-bottom)) max(clamp(var(--space-4), 4vw, var(--space-10)), env(safe-area-inset-left)); }
 .stage-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); position: relative; z-index: 1; }
-.brand .lib { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .08em; color: var(--color-muted); margin: 0 0 2px; }
-.brand h1 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
-.brand h1 em { font-style: normal; color: var(--color-accent); }
+.brand .lib { font-size: .78rem; font-weight: 500; letter-spacing: -.01em; color: var(--color-muted); margin: 0 0 4px; }
+.brand h1 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 1.9rem); font-weight: 750; letter-spacing: -.045em; line-height: 1.1; }
+.brand h1 em { font-style: normal; font-weight: 750; color: var(--color-accent); }
 .stage-act { display: flex; gap: var(--space-2); align-items: center; }
 .room { position: relative; min-height: 0; margin: var(--space-2) 0; container-type: size; display: grid; place-items: center; transform-origin: 50% 50%; will-change: transform; }
 .room-box { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; }
 .room-box img, .room-box svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .room-box svg { overflow: visible; }
-.hint { margin: 0; text-align: center; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; color: var(--color-muted); }
+.hint { margin: 0; text-align: center; font-size: .8rem; letter-spacing: -.01em; color: var(--color-muted); }
 .stage-top, .hint { transition: opacity 360ms var(--ease); }
 .stage.leaving .stage-top, .stage.leaving .hint { opacity: 0; }
 .hot { cursor: pointer; outline: none; }
 .hot .hit { fill: transparent; }
-.hot .lift { pointer-events: none; opacity: 0; transition: opacity 300ms var(--ease), transform 420ms var(--ease), filter 420ms var(--ease); }
-.hot:hover .lift, .hot:focus-visible .lift { opacity: 1; transform: translateY(-5px); filter: brightness(1.05) saturate(1.1); }
+.hot .lift { pointer-events: none; opacity: 0; transition: opacity 160ms var(--ease), transform 420ms var(--ease), filter 420ms var(--ease); }
+.hot:hover .lift, .hot:focus-visible .lift { opacity: 1; transform: translateY(-9px); filter: drop-shadow(0 10px 8px rgb(60 40 25 / .22)) brightness(1.03); }
 
 .hot:focus-visible .hit { stroke: var(--color-text); stroke-width: 2; stroke-dasharray: 6 5; }
 .room-box > img { transition: filter 420ms var(--ease); }
@@ -208,7 +209,7 @@ input, textarea { caret-color: var(--color-accent); }
 .spine.s2 .t b { font-family: var(--font-display); font-weight: 700; }
 .spine.s3 { background: var(--color-text); color: color-mix(in srgb, var(--c) 45%, #fff); }
 .spine.s3 .t b { font-family: var(--font-body); font-weight: 300; letter-spacing: .08em; }
-.spine.s4 .t b { font-family: var(--font-display); font-weight: 400; }
+.spine.s4 .t b { font-family: var(--font-quote); font-weight: 400; }
 .spine.s4::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: currentColor; opacity: .5; box-shadow: 0 5px 0 currentColor; }
 .spine.has-img { background: var(--img) left center / auto 100% no-repeat, var(--c); color: #fff; box-shadow: inset 0 0 0 999px rgb(0 0 0 / .32); }
 .spine.has-img .t b { text-shadow: 0 1px 3px rgb(0 0 0 / .5); }
@@ -254,7 +255,7 @@ input, textarea { caret-color: var(--color-accent); }
 .kv dt { font-family: var(--font-mono); font-size: .68rem; color: var(--color-muted); padding-top: 3px; }
 .kv dd { margin: 0; }
 .stars { color: var(--color-accent); letter-spacing: 1px; }
-.reader-body .one { font-family: var(--font-display); font-size: 1rem; line-height: 1.6; margin: 0 0 var(--space-4); }
+.reader-body .one { font-family: var(--font-quote); font-size: 1rem; line-height: 1.6; margin: 0 0 var(--space-4); }
 .reader-body .btns { display: flex; gap: var(--space-2); }
 .reader-body .btns .btn { flex: 1; min-height: 38px; font-size: .85rem; }
 
@@ -294,8 +295,8 @@ input, textarea { caret-color: var(--color-accent); }
 
 /* ---------- 마음에 남은 문장 ---------- */
 .quote { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-5); align-items: start; padding: var(--space-8) 0; border-top: 1px solid var(--color-text); border-bottom: 1px solid var(--color-text); }
-.quote .qm { font-family: var(--font-display); font-size: 4.2rem; line-height: .7; color: var(--color-accent); }
-.quote blockquote { margin: 0; font-family: var(--font-display); font-size: clamp(1.1rem, 2.2vw, 1.45rem); line-height: 1.65; letter-spacing: -.01em; white-space: pre-wrap; max-width: 46ch; }
+.quote .qm { font-family: var(--font-quote); font-size: 4.2rem; line-height: .7; color: var(--color-accent); }
+.quote blockquote { margin: 0; font-family: var(--font-quote); font-size: clamp(1.1rem, 2.2vw, 1.45rem); line-height: 1.65; letter-spacing: -.01em; white-space: pre-wrap; max-width: 46ch; }
 .quote .src { font-family: var(--font-mono); font-size: .72rem; color: var(--color-muted); margin-top: var(--space-3); }
 .quote .none { color: var(--color-muted); margin: 0; font-size: .95rem; padding-top: var(--space-2); }
 .quote .q-next { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--color-rule-strong); background: none; display: grid; place-items: center; padding: 0; color: var(--color-text-2); }
@@ -393,7 +394,7 @@ dialog[open] { animation: rise 280ms var(--ease); }
 .block { margin-bottom: var(--space-5); }
 .block h3 { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .06em; color: var(--color-muted); margin: 0 0 6px; font-weight: 500; padding-bottom: 4px; border-bottom: 1px dashed var(--color-rule-strong); }
 .block p { margin: 0; white-space: pre-wrap; font-size: .94rem; line-height: 1.75; }
-.block.q p { font-family: var(--font-display); font-size: 1.05rem; }
+.block.q p { font-family: var(--font-quote); font-size: 1.05rem; }
 .faint { color: var(--color-muted); }
 .key-help { font-size: .78rem; color: var(--color-muted); margin: 4px 0 0; line-height: 1.6; }
 .key-help a { color: var(--color-text-2); text-underline-offset: 3px; }
@@ -1345,20 +1346,30 @@ const ROOM_SHAPES = {
   ledger: [[42,626],[108,596],[412,700],[410,852],[332,890],[44,772]],
   add: [[784,710],[898,672],[950,688],[950,846],[835,888],[784,862]],
 };
+// 물건 누끼(room/이름.webp)가 놓일 자리 [x, y, 너비, 높이] — 그림을 1024×1024로 봤을 때 기준
+const ROOM_PARTS = {
+  shelf: [65.0,183.5,261.0,451.0],
+  wish: [804.0,366.0,134.5,138.5],
+  quote: [886.0,270.0,68.5,118.5],
+  cal: [802.0,260.0,66.5,100.5],
+  year: [752.0,499.0,228.5,180.0],
+  now: [364.0,417.5,266.5,249.0],
+  ledger: [41.0,596.5,368.0,300.0],
+  add: [783.0,673.5,168.0,212.0],
+};
 function renderRoom() {
-  let defs = "", hots = "", pills = "";
+  let hots = "", pills = "";
   for (const [key, pts] of Object.entries(ROOM_SHAPES)) {
-    if (!pts.length) continue;
-    const s = ROOM_SPOTS.find((x) => x.key === key);
+    const s = ROOM_SPOTS.find((x) => x.key === key), part = ROOM_PARTS[key];
     const pp = pts.map((p) => p.join(",")).join(" ");
-    defs += `<mask id="clip-${key}" maskUnits="userSpaceOnUse" x="0" y="0" width="${ROOM_W}" height="${ROOM_H}"><polygon points="${pp}" fill="#fff" filter="url(#feather)"/></mask>`;
-    hots += `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}"><image class="lift" href="${ROOM_IMG}" width="${ROOM_W}" height="${ROOM_H}" mask="url(#clip-${key})"/><polygon class="hit" points="${pp}"/></g>`;
+    const lift = part ? `<image class="lift" href="room/${key}.webp" x="${part[0]}" y="${part[1]}" width="${part[2]}" height="${part[3]}"/>` : "";
+    hots += `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}">${lift}<polygon class="hit" points="${pp}"/></g>`;
     const top = Math.min(...pts.map((p) => p[1]));
     const xs = pts.filter((p) => p[1] < top + 40).map((p) => p[0]);
     const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
     pills += `<div class="tip" id="tip-${key}" style="left:${(cx / ROOM_W * 100).toFixed(2)}%;top:${(top / ROOM_H * 100).toFixed(2)}%"><b>${s.name}</b><span>${s.desc}</span></div>`;
   }
-  $("#room").innerHTML = `<div class="room-box"><img src="${ROOM_IMG}" alt="" width="${ROOM_W}" height="${ROOM_H}" decoding="async"><svg viewBox="0 0 ${ROOM_W} ${ROOM_H}" role="group" aria-label="도서실 — 물건을 눌러 이동하세요"><defs><filter id="feather" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="5"/></filter>${defs}</defs>${hots}</svg><div class="tips" aria-hidden="true">${pills}</div></div>`;
+  $("#room").innerHTML = `<div class="room-box"><img src="${ROOM_IMG}" alt="" width="${ROOM_W}" height="${ROOM_H}" decoding="async"><svg viewBox="0 0 ${ROOM_W} ${ROOM_H}" role="group" aria-label="도서실 — 물건을 눌러 이동하세요">${hots}</svg><div class="tips" aria-hidden="true">${pills}</div></div>`;
 }
 function sizePills() {}
 

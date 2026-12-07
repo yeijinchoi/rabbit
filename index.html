@@ -4,6 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>나의 책장</title>
+<script>
+/* ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+   ★  학교 설정 — 이 파일에서 고치는 곳은 여기 네 줄뿐이에요.               ★
+   ★  " " (따옴표) 안의 글자만 바꾸고, 따옴표와 끝의 쉼표(,)는 지우지 마세요. ★
+   ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
+var 학교설정 = {
+  학교이름: "○○중학교 도서실",          // 첫 화면 왼쪽 위에 보이는 이름
+  구글시트주소: "",                      // 매뉴얼 1단계에서 복사한 주소 (https://script.google.com/... 로 시작, /exec 로 끝)
+  정보나루인증키: "",                    // 도서관 정보나루 인증키 (없으면 빈칸 그대로)
+  국립중앙도서관인증키: "",              // 국립중앙도서관 인증키 (없으면 빈칸 그대로)
+};
+</script>
 <!--
   ============================================================
   나의 책장 — 중학생 독서 기록 (파일 하나로 동작)
@@ -14,7 +26,7 @@
     2) <body>   : 화면 뼈대 (HTML)
          #stage(첫 화면 3D 도서실) → #pages(각 페이지: data-page="shelf" 등)
          방 물건(data-go)을 누르면 같은 이름의 페이지로 확대 이동 → 대화상자들
-    3) CONFIG   : 학교 이름, 장르, 목표 권수, 도서관 API 인증키
+    3) CONFIG   : 장르, 목표 권수 등 (학교 이름·시트 주소·인증키는 맨 위 '학교설정'에서)
     4) <script> : 동작. render* 함수가 화면 한 덩어리씩 그림.
                   searchBooks() 가 국립중앙도서관 · 도서관 정보나루 API로 책을 찾음
   데이터는 브라우저 localStorage 에 저장됩니다. (키: STORAGE_KEY)
@@ -762,15 +774,15 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
 <script>
 /* ============ 3) 설정값 ============ */
 const CONFIG = {
-  schoolName: "○○중학교 도서실",
+  schoolName: 학교설정.학교이름 || "○○중학교 도서실",   // ← 값은 파일 맨 위 '학교 설정'에서 바꿔요
   defaultGoal: 20,
   // 도서관 API 인증키. 선생님만 여기서 넣어요 (학생 화면에는 입력 칸이 없고 잠긴 상태로만 보여요).
   // (페이지 소스에 그대로 보이니, 학교용으로 발급받은 키만 넣으세요)
-  apiKeys: { data4library: "", nlk: "" },
+  apiKeys: { data4library: (학교설정.정보나루인증키 || "").trim(), nlk: (학교설정.국립중앙도서관인증키 || "").trim() },
   // 구글 시트 저장소: Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 넣으면
   // 학생이 학번 + 비밀번호로 들어가고 기록이 선생님 시트에 모여요. 비워 두면 이 기기 브라우저에만 저장돼요.
   // 만드는 법: README.md "구글 시트에 저장하기", 코드: apps-script/Code.gs
-  sheetUrl: "",
+  sheetUrl: (학교설정.구글시트주소 || "").trim(),
   // 장르: code = 장르별 기본 분류번호(KDC), color = 책등·자동 표지 색
   genres: [
     { id: "novel",   name: "소설",      code: "813", color: "#3a2c22" },

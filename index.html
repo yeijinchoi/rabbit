@@ -114,8 +114,9 @@ input, textarea { caret-color: var(--color-accent); }
 /* 설정: 버튼 바탕 없이 아이콘만 */
 #settingsBtn { background: transparent; box-shadow: none; color: var(--color-text-2); margin-right: -10px; }   /* 아이콘 끝이 여백 선에 맞게 */
 #settingsBtn:hover { background: rgb(40 32 24 / .05); color: var(--color-text); box-shadow: none; }
-.room { position: relative; min-height: 0; margin: var(--space-2) 0; container-type: size; display: grid; place-items: center; transform-origin: 50% 50%; will-change: transform; }
-.room-box { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; }
+.room { position: absolute; inset: clamp(64px, 10vh, 104px) 0; min-height: 0; margin: 0; container-type: size; display: grid; place-items: center; transform-origin: 50% 50%; will-change: transform; }
+.room-box { position: relative; width: calc(min(100cqw, 100cqh) * .92); aspect-ratio: 1; translate: 0 -2.6%; }   /* 방 그림이 살짝 아래에 그려져 있어 위로 보정 → 화면 정중앙 */
+.stage .hint { grid-row: 3; position: relative; z-index: 1; }
 .room-box img, .room-box svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .room-box svg { overflow: visible; }
 .hint { margin: 0; text-align: center; font-size: .8rem; letter-spacing: -.01em; color: var(--color-muted); }
@@ -166,8 +167,8 @@ input, textarea { caret-color: var(--color-accent); }
 .hot:is(:hover, :focus-visible) .mb { animation: marble 1.5s cubic-bezier(.55,0,.6,1.4) infinite; animation-delay: calc(var(--i) * 160ms); }
 @keyframes marble { 0% { opacity: 1; transform: translateY(-110px); } 55% { transform: translateY(0); } 65% { transform: translateY(-7px); } 75%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .hot:focus-visible .hit { stroke: var(--color-text); stroke-width: 2; stroke-dasharray: 6 5; }
-.room-box > img { transition: filter 420ms var(--ease); }
-.stage.leaving .room-box > img { filter: saturate(.6) brightness(1.08) opacity(.55); }
+/* 다가가는 동안 그림 색은 그대로 두고, 점선 테두리만 숨김 */
+.stage.leaving .hot .hit { stroke: none; }
 .stage.leaving .hot.picked :is(.under, .mv) { opacity: 1; }
 .tips { position: absolute; inset: 0; pointer-events: none; }
 .tip { position: absolute; transform: translate(-50%, calc(-100% - 2px)); display: flex; gap: 8px; align-items: baseline; white-space: nowrap; background: var(--color-text); color: #fff; border-radius: 99px; padding: 7px 16px; font-size: 13px; opacity: 0; transition: opacity 220ms var(--ease), transform 320ms var(--ease); }
@@ -401,6 +402,21 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: .84rem; min-wi
 /* ---------- 대화상자 ---------- */
 dialog { border: 0; padding: 0; border-radius: var(--radius-lg); background: var(--color-card); color: var(--color-text); box-shadow: var(--shadow-pop); width: min(680px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); }
 dialog::backdrop { background: rgb(29 27 24 / .5); }
+/* 학번으로 들어가기 */
+#loginDlg { width: min(400px, calc(100vw - 24px)); }
+#loginDlg::backdrop { background: rgb(246 244 240 / .72); backdrop-filter: blur(6px); }
+.login { padding: var(--space-8) var(--space-6) var(--space-6); display: grid; gap: var(--space-4); }
+.login h2 { margin: 0; font-family: var(--font-display); font-size: 1.35rem; letter-spacing: -.03em; }
+.login .sub { margin: -8px 0 0; font-size: .84rem; color: var(--color-text-2); line-height: 1.55; }
+.login .msg { margin: 0; min-height: 1.3em; font-size: .82rem; color: var(--color-danger); }
+.login .msg.info { color: var(--color-text-2); }
+.login .btn { width: 100%; justify-content: center; min-height: 46px; }
+.login .fine { margin: 0; font-size: .74rem; color: var(--color-muted); line-height: 1.5; }
+.key-lock { display: flex; gap: var(--space-3); align-items: flex-start; font-size: .84rem; color: var(--color-text-2); line-height: 1.55; }
+.key-lock svg { flex: none; margin-top: 2px; }
+.key-lock b { color: var(--color-text); }
+.sync-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; font-size: .86rem; }
+.sync-row .mono { font-size: .78rem; color: var(--color-text-2); }
 dialog[open] { animation: rise 280ms var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-4) var(--space-6); position: sticky; top: 0; background: var(--color-card); z-index: 3; border-bottom: 1px solid var(--color-rule); }
@@ -696,22 +712,18 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
         </div>
       </div>
       <hr class="rule">
-      <div class="form-grid">
-        <div class="field full">
-          <label for="s-key-d4l">도서관 정보나루 인증키</label>
-          <input id="s-key-d4l" autocomplete="off" spellcheck="false" class="mono">
-          <p class="key-help"><a href="https://www.data4library.kr" target="_blank" rel="noopener">data4library.kr</a> 회원가입 → 마이페이지 → 인증키 신청. 표지·분류번호를 가져와요.</p>
-        </div>
-        <div class="field full">
-          <label for="s-key-nl">국립중앙도서관 인증키 <span class="hint">ISBN 서지정보</span></label>
-          <input id="s-key-nl" autocomplete="off" spellcheck="false" class="mono">
-          <p class="key-help"><a href="https://www.nl.go.kr/seoji/" target="_blank" rel="noopener">국립중앙도서관 서지정보유통지원시스템</a> → 오픈 API 인증키 신청. 쪽수·표지를 가져와요.<br>둘 중 하나만 있어도 찾을 수 있어요. 선생님이 CONFIG에 미리 넣어 두면 학생은 입력하지 않아도 돼요.</p>
+      <div class="key-lock" id="keyLock"></div>
+      <div id="syncBlock" hidden>
+        <hr class="rule">
+        <div class="sync-row">
+          <div><b id="syncWho"></b><div class="mono" id="syncWhen"></div></div>
+          <div style="display:flex;gap:var(--space-2)"><button class="btn" type="button" id="syncNow">지금 저장</button><button class="btn" type="button" id="logoutBtn">나가기</button></div>
         </div>
       </div>
       <hr class="rule">
       <div class="block">
         <h3>백업 · 옮기기 · 인쇄</h3>
-        <p class="faint" style="font-size:.84rem">파일로 저장해 두면 다른 기기나 브라우저에서 불러올 수 있어요. 인증키는 파일에 들어가지 않아요.</p>
+        <p class="faint" style="font-size:.84rem">파일로 저장해 두면 다른 기기나 브라우저에서 불러올 수 있어요.</p>
         <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3)">
           <button class="btn" type="button" id="exportBtn">파일로 저장</button>
           <button class="btn" type="button" id="importBtn">파일 불러오기</button>
@@ -729,14 +741,36 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
   </form>
 </dialog>
 
+<dialog id="loginDlg" aria-labelledby="loginTitle">
+  <form class="login" id="loginForm" novalidate>
+    <h2 id="loginTitle">내 책장 열기</h2>
+    <p class="sub">학번과 비밀번호로 들어가면 기록이 학교 구글 시트에 저장돼요. 어느 컴퓨터에서든 이어서 쓸 수 있어요.</p>
+    <div class="field">
+      <label for="l-id">학번</label>
+      <input id="l-id" inputmode="numeric" autocomplete="username" maxlength="8" placeholder="예) 20315">
+    </div>
+    <div class="field">
+      <label for="l-pin">비밀번호</label>
+      <input id="l-pin" type="password" autocomplete="current-password" maxlength="30" placeholder="4자리 이상">
+    </div>
+    <p class="msg" id="loginMsg" role="alert"></p>
+    <button class="btn btn-ink" type="submit" id="loginBtn">들어가기</button>
+    <p class="fine">처음 들어오면 지금 적은 비밀번호가 내 비밀번호가 돼요. 잊어버리면 선생님께 초기화를 부탁하세요. 함께 쓰는 컴퓨터에서는 다 쓰고 <b>설정 → 나가기</b>를 눌러 주세요.</p>
+  </form>
+</dialog>
+
 <script>
 /* ============ 3) 설정값 ============ */
 const CONFIG = {
   schoolName: "○○중학교 도서실",
   defaultGoal: 20,
-  // 도서관 API 인증키. 선생님이 여기에 넣고 나눠 주면 학생은 따로 입력할 필요가 없어요.
+  // 도서관 API 인증키. 선생님만 여기서 넣어요 (학생 화면에는 입력 칸이 없고 잠긴 상태로만 보여요).
   // (페이지 소스에 그대로 보이니, 학교용으로 발급받은 키만 넣으세요)
   apiKeys: { data4library: "", nlk: "" },
+  // 구글 시트 저장소: Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec)를 넣으면
+  // 학생이 학번 + 비밀번호로 들어가고 기록이 선생님 시트에 모여요. 비워 두면 이 기기 브라우저에만 저장돼요.
+  // 만드는 법: README.md "구글 시트에 저장하기", 코드: apps-script/Code.gs
+  sheetUrl: "",
   // 장르: code = 장르별 기본 분류번호(KDC), color = 책등·자동 표지 색
   genres: [
     { id: "novel",   name: "소설",      code: "813", color: "#3a2c22" },
@@ -794,10 +828,162 @@ function callNo(b) {
   return [cls, `${(b.author || "").trim()[0] || ""}${initial((b.title || "").trim()[0])}`];
 }
 
+/* ---- 구글 시트 저장소 (CONFIG.sheetUrl 이 있을 때만) ----
+   들어가기: 학번 + 비밀번호 → 시트가 '입장 열쇠(token)'를 줌. 열쇠는 이 창(sessionStorage)에만 두고, 창을 닫으면 사라져요.
+   저장: 바뀔 때마다 1초 기다렸다 책장 전체를 시트로 보냄. 실패하면 알려 주고 다시 시도할 수 있어요. */
+const cloud = { on: !!CONFIG.sheetUrl, id: "", token: "", savedAt: "", timer: 0, busy: false, dirty: false, again: false, failed: false };
+const SHEET_ERR = {
+  bad_id: "학번은 숫자 4~8자리로 적어 주세요.",
+  bad_pin: "비밀번호는 4자리 이상으로 정해 주세요.",
+  no_student: "명단에 없는 학번이에요. 학번을 확인하거나 선생님께 물어보세요.",
+  busy: "친구들이 한꺼번에 저장하고 있어요. 잠시 뒤 다시 눌러 주세요.",
+  server: "구글 시트에서 문제가 생겼어요. 잠시 뒤 다시 해 보고, 계속되면 선생님께 알려 주세요.",
+  bad_request: "요청이 잘못됐어요. 페이지를 새로 고침해 주세요.",
+};
+async function callSheet(body) {
+  // Content-Type을 따로 정하지 않아야(text/plain) 구글이 막지 않아요
+  const r = await fetch(CONFIG.sheetUrl, { method: "POST", body: JSON.stringify(body), redirect: "follow" });
+  if (!r.ok) throw new Error("http " + r.status);
+  return r.json();
+}
+const timeStr = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function applyCloud(data) {
+  const keys = state.profile.keys;
+  state.profile = { name: "", klass: "", goal: CONFIG.defaultGoal, ...((data && data.profile) || {}), keys };
+  state.books = data && Array.isArray(data.books) ? data.books : [];
+  ui.selId = null;
+  render();
+}
+function cloudPayload() {
+  const { keys: _omit, ...profile } = state.profile;          // 인증키는 시트에 보내지 않음
+  const real = state.books.filter((b) => !b.demo);             // 예시 책은 선생님 목록에서 뺌
+  const count = (st) => real.filter((b) => b.status === st).length;
+  return {
+    action: "save", id: cloud.id, token: cloud.token,
+    data: { app: "reading-shelf", version: 3, profile, books: state.books },
+    summary: { name: profile.name, klass: profile.klass, done: count("done"), reading: count("reading"), wish: count("wish"), goal: Number(profile.goal) || CONFIG.defaultGoal },
+    list: real.map((b) => ({ title: b.title, author: b.author, publisher: b.publisher, genre: genreOf(b.genre).name, status: statusName(b.status), start: b.startDate || "", end: b.endDate || "", pages: Number(b.pages) || "", rating: b.rating || "", oneLine: b.oneLine || "", quote: b.quote || "" })),
+  };
+}
+function queuePush() {
+  if (!cloud.token) return;
+  cloud.dirty = true;
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(pushCloud, 1000);
+}
+async function pushCloud() {
+  clearTimeout(cloud.timer);
+  if (!cloud.token) return;
+  if (cloud.busy) { cloud.again = true; return; }
+  cloud.busy = true; cloud.dirty = false;
+  try {
+    const res = await callSheet(cloudPayload());
+    if (res.ok) {
+      cloud.savedAt = res.savedAt;
+      if (cloud.failed) showBanner("ok", "구글 시트에 저장했어요.", true);
+      cloud.failed = false;
+    } else if (res.error === "expired") {
+      cloud.dirty = true;
+      openLogin("들어온 지 오래돼서 다시 확인할게요. 비밀번호를 적으면 바꾼 내용을 이어서 저장해요.");
+    } else throw new Error(res.error);
+  } catch (e) {
+    cloud.dirty = true; cloud.failed = true;
+    showBanner("error", `구글 시트에 저장하지 못했어요. 인터넷 연결을 확인해 주세요. 바꾼 내용은 이 창에 남아 있으니 창을 닫지 마세요. <button class="btn" type="button" id="retrySave">다시 저장</button>`);
+  } finally {
+    cloud.busy = false;
+    syncText();
+    if (cloud.again) { cloud.again = false; pushCloud(); }
+  }
+}
+function syncText() {
+  if (!cloud.on) return;
+  $("#syncBlock").hidden = !cloud.token;
+  $("#syncWho").textContent = `학번 ${cloud.id}로 구글 시트에 저장 중`;
+  $("#syncWhen").textContent = cloud.busy ? "저장하는 중…" : cloud.failed ? "마지막 저장에 실패했어요" : cloud.dirty ? "저장 기다리는 중" : cloud.savedAt ? `마지막 저장 ${timeStr(cloud.savedAt)}` : "아직 저장한 기록이 없어요";
+}
+function openLogin(msg) {
+  const d = $("#loginDlg");
+  $("#loginMsg").textContent = msg || "";
+  $("#loginMsg").className = "msg" + (msg ? " info" : "");
+  if (cloud.id) { $("#l-id").value = cloud.id; $("#l-id").readOnly = true; }
+  if (!d.open) d.showModal();
+  (cloud.id ? $("#l-pin") : $("#l-id")).focus();
+}
+async function loginSubmit(e) {
+  e.preventDefault();
+  const id = $("#l-id").value.trim(), pin = $("#l-pin").value;
+  const msg = $("#loginMsg"), btn = $("#loginBtn");
+  msg.className = "msg";
+  if (!/^\d{4,8}$/.test(id)) { msg.textContent = SHEET_ERR.bad_id; $("#l-id").focus(); return; }
+  if (pin.length < 4) { msg.textContent = SHEET_ERR.bad_pin; $("#l-pin").focus(); return; }
+  btn.disabled = true; btn.textContent = "확인하는 중…"; msg.textContent = "";
+  try {
+    const res = await callSheet({ action: "login", id, pin });
+    if (!res.ok) {
+      msg.textContent = res.error === "wrong_pin" ? `비밀번호가 맞지 않아요. ${res.left}번 더 틀리면 잠시 잠겨요.`
+        : res.error === "locked" ? `비밀번호를 여러 번 틀려서 ${res.minutes}분 동안 잠겼어요. 잠시 뒤 다시 하거나 선생님께 말해 주세요.`
+        : SHEET_ERR[res.error] || SHEET_ERR.server;
+      $("#l-pin").select();
+      return;
+    }
+    const resumeEdit = cloud.id === id && cloud.dirty;        // 열쇠가 만료돼 다시 들어온 경우: 화면의 기록을 이어서 저장
+    Object.assign(cloud, { id, token: res.token, savedAt: res.savedAt || "" });
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id, token: res.token })); } catch (err) {}
+    $("#l-pin").value = "";
+    $("#loginDlg").close();
+    if (resumeEdit) { pushCloud(); return; }
+    applyCloud(res.data);
+    const hasBooks = res.data && Array.isArray(res.data.books) && res.data.books.some((b) => !b.demo);
+    if (!hasBooks && deviceData && confirm(`이 컴퓨터에 저장돼 있던 책 ${deviceData.books.length}권을 학번 ${id} 책장으로 옮길까요?`)) {
+      state.books = deviceData.books;
+      state.profile = { ...state.profile, ...(deviceData.profile || {}), keys: state.profile.keys };
+      render(); pushCloud();
+    } else if (res.reset) showBanner("ok", "새 비밀번호로 정했어요. 다음부터 이 비밀번호로 들어오세요.", true);
+    else if (res.created) showBanner("ok", `학번 ${id} 책장을 새로 만들었어요. 방금 적은 비밀번호를 꼭 기억해 두세요.`);
+    if (state.profile.klass === "" && res.created) { state.profile.klass = id; }
+    syncText();
+  } catch (err) {
+    msg.textContent = "구글 시트에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.";
+  } finally {
+    btn.disabled = false; btn.textContent = "들어가기";
+  }
+}
+async function startCloud() {
+  let ses = null;
+  try { ses = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) {}
+  if (!ses) { openLogin(); return; }
+  try {
+    const res = await callSheet({ action: "resume", id: ses.id, token: ses.token });
+    if (!res.ok) { cloud.id = ""; sessionStorage.removeItem(SESSION_KEY); openLogin("다시 들어와 주세요."); return; }
+    Object.assign(cloud, { id: ses.id, token: ses.token, savedAt: res.savedAt || "" });
+    applyCloud(res.data);
+    syncText();
+  } catch (e) {
+    openLogin();
+    $("#loginMsg").textContent = "구글 시트에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 들어와 주세요.";
+  }
+}
+async function logoutCloud() {
+  if (cloud.dirty || cloud.busy) {
+    await pushCloud();
+    if (cloud.failed && !confirm("아직 저장하지 못한 내용이 있어요. 그래도 나갈까요? (나가면 그 내용은 사라져요)")) return;
+  }
+  try { await callSheet({ action: "logout", id: cloud.id, token: cloud.token }); } catch (e) {}
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+  cloud.token = ""; cloud.dirty = false;
+  location.hash = ""; location.reload();
+}
+
 /* ---- 저장 / 불러오기 ---- */
+const SESSION_KEY = "reading-shelf-session";
+let deviceData = null;   // 시트 모드에서: 예전에 이 기기에만 저장해 둔 책장 (옮기기 제안용)
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+    if (cloud.on) {      // 시트 모드: 기록은 로그인한 뒤 시트에서 받아옴
+      if (raw) { const d = JSON.parse(raw); if (Array.isArray(d.books) && d.books.some((b) => !b.demo)) deviceData = d; }
+      return;
+    }
     if (raw) {
       const data = JSON.parse(raw);
       state.profile = { ...state.profile, ...(data.profile || {}) };
@@ -806,6 +992,10 @@ function load() {
   } catch (e) { storageOk = false; }
 }
 function save() {
+  if (cloud.on) {
+    queuePush();
+    return true;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     storageOk = true;
@@ -845,7 +1035,7 @@ function render() {
   $("#libName").textContent = CONFIG.schoolName;
   $("#pageTitle").innerHTML = `${esc(p.name || "나")}의 <em>책장</em>`;
   $("#idName").textContent = p.name || "이름 없음";
-  $("#idClass").textContent = p.klass || "—";
+  $("#idClass").textContent = p.klass || cloud.id || "—";
   if (!view.page) document.title = `${p.name || "나"}의 책장`;
   renderBarcode();
   renderRoom();
@@ -1088,10 +1278,8 @@ function renderPrint() {
 }
 
 /* ============ 도서관 API: 국립중앙도서관(ISBN 서지정보) + 도서관 정보나루 ============ */
-const keys = () => ({
-  d4l: (state.profile.keys && state.profile.keys.data4library) || CONFIG.apiKeys.data4library,
-  nl: (state.profile.keys && state.profile.keys.nlk) || CONFIG.apiKeys.nlk,
-});
+// 인증키는 선생님이 CONFIG.apiKeys에 넣어 둔 학교 키만 씀 (학생은 바꿀 수 없음)
+const keys = () => ({ d4l: CONFIG.apiKeys.data4library, nl: CONFIG.apiKeys.nlk });
 // KDC 분류번호 → 장르
 function genreFromKdc(k) {
   k = String(k || "").trim();
@@ -1161,7 +1349,7 @@ async function runFind() {
   msg.className = "finder-msg";
   if (!q) { msg.textContent = "찾을 책 제목이나 ISBN을 적어 주세요."; return; }
   const k = keys();
-  if (!k.d4l && !k.nl) { msg.innerHTML = `도서관 검색을 쓰려면 <b>설정</b>에서 인증키를 넣어 주세요. 그동안은 아래에 직접 적어도 돼요.`; return; }
+  if (!k.d4l && !k.nl) { msg.innerHTML = `도서관 검색은 선생님이 인증키를 넣어 주면 쓸 수 있어요. 그동안은 아래에 직접 적어 주세요.`; return; }
   list.innerHTML = `<li class="skeleton"></li><li class="skeleton"></li>`;
   msg.textContent = "도서관에서 찾는 중…";
   $("#findBtn").disabled = true;
@@ -1217,7 +1405,7 @@ function openEdit(id, presetStatus) {
   $("#titleErr").hidden = true;
   $("#results").innerHTML = "";
   $("#findMsg").className = "finder-msg";
-  $("#findMsg").textContent = keys().d4l || keys().nl ? "제목을 치고 찾기를 누르면 표지·지은이·쪽수를 채워 줘요." : "설정에 도서관 인증키를 넣으면 표지를 자동으로 찾아 줘요.";
+  $("#findMsg").textContent = keys().d4l || keys().nl ? "제목을 치고 찾기를 누르면 표지·지은이·쪽수를 채워 줘요." : "도서관 검색이 아직 연결되지 않았어요. 아래에 직접 적어 주세요.";
   $("#editTitle").textContent = b ? "기록 고치기" : "책 꽂기";
   $("#deleteBtn").hidden = !b;
   const status = presetStatus || "reading";
@@ -1330,10 +1518,12 @@ function openSettings() {
   $("#s-name").value = p.name || "";
   $("#s-class").value = p.klass || "";
   $("#s-goal").value = p.goal || CONFIG.defaultGoal;
-  $("#s-key-d4l").value = (p.keys && p.keys.data4library) || "";
-  $("#s-key-nl").value = (p.keys && p.keys.nlk) || "";
-  $("#s-key-d4l").placeholder = CONFIG.apiKeys.data4library ? "학교 키가 이미 들어 있어요" : "인증키 붙여 넣기";
-  $("#s-key-nl").placeholder = CONFIG.apiKeys.nlk ? "학교 키가 이미 들어 있어요" : "인증키 붙여 넣기";
+  const k = keys(), lockIcon = `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+  const names = [k.d4l && "도서관 정보나루", k.nl && "국립중앙도서관"].filter(Boolean);
+  $("#keyLock").innerHTML = names.length
+    ? `${lockIcon}<div><b>도서관 검색 연결됨</b><br>학교에서 넣어 둔 인증키(${names.join(" · ")})로 표지와 쪽수를 찾아요. 바꿀 필요 없어요.</div>`
+    : `${lockIcon}<div><b>도서관 검색이 아직 연결되지 않았어요</b><br>선생님이 인증키를 넣어 주면 쓸 수 있어요. 그동안은 책 정보를 직접 적어 주세요.</div>`;
+  syncText();
   $("#setDlg").showModal();
 }
 $("#setForm").addEventListener("submit", (e) => {
@@ -1342,7 +1532,6 @@ $("#setForm").addEventListener("submit", (e) => {
   p.name = $("#s-name").value.trim();
   p.klass = $("#s-class").value.trim();
   p.goal = Math.max(1, Number($("#s-goal").value) || CONFIG.defaultGoal);
-  p.keys = { data4library: $("#s-key-d4l").value.trim(), nlk: $("#s-key-nl").value.trim() };
   $("#setDlg").close();
   if (save()) showBanner("ok", "설정을 저장했어요.", true);
   render();
@@ -1546,7 +1735,7 @@ function showPage(key) {
   document.querySelectorAll("#room .hot").forEach((h) => h.classList.toggle("picked", h.dataset.go === key));
   stage.classList.add("leaving");
   room.style.transformOrigin = z.origin;
-  const anim = room.animate([{ transform: "none", opacity: 1 }, { transform: z.to, opacity: 1, offset: .75 }, { transform: z.to, opacity: 0 }], { duration: 820, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+  const anim = room.animate([{ transform: "none", opacity: 1 }, { transform: z.to, opacity: 1, offset: .85 }, { transform: z.to, opacity: 0 }], { duration: 760, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
   anim.onfinish = () => { reveal("enter"); anim.cancel(); stage.classList.remove("leaving"); view.busy = false; };
 }
 
@@ -1658,7 +1847,13 @@ document.addEventListener("mouseleave", () => document.querySelectorAll("#room .
   document.querySelectorAll("#room .tip.show").forEach((x) => x.classList.remove("show"));
   if (t && t.closest("#room")) { const pl = document.getElementById("tip-" + t.dataset.go); if (pl) pl.classList.add("show"); }
 }));
-document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+document.querySelectorAll("dialog:not(#loginDlg)").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+$("#loginDlg").addEventListener("cancel", (e) => e.preventDefault());   // 들어가기 전에는 닫을 수 없음
+$("#loginForm").addEventListener("submit", loginSubmit);
+$("#syncNow").addEventListener("click", () => { pushCloud(); syncText(); });
+$("#logoutBtn").addEventListener("click", logoutCloud);
+document.addEventListener("click", (e) => { if (e.target.id === "retrySave") { $("#banner").hidden = true; pushCloud(); } });
+window.addEventListener("beforeunload", (e) => { if (cloud.on && (cloud.dirty || cloud.busy)) { pushCloud(); e.preventDefault(); e.returnValue = ""; } });
 let resizeTimer, lastW = innerWidth;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (innerWidth !== lastW) { lastW = innerWidth; renderShelf(); } }, 150); });
 
@@ -1666,7 +1861,8 @@ window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer
 $("#f-genre").innerHTML = CONFIG.genres.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
 $("#f-status").innerHTML = CONFIG.statuses.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
 load();
-if (!storageOk) showBanner("warn", "이 브라우저에서는 기록이 저장되지 않을 수 있어요. 일반 창(시크릿 창 아님)에서 열어 주세요.");
+if (cloud.on) startCloud();
+else if (!storageOk) showBanner("warn", "이 브라우저에서는 기록이 저장되지 않을 수 있어요. 일반 창(시크릿 창 아님)에서 열어 주세요.");
 render();
 if (hashPage()) showPage(hashPage());
 </script>

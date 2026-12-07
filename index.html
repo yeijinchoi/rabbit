@@ -281,6 +281,7 @@ input, textarea { caret-color: var(--color-accent); }
 /* 진짜 책등 그림: 글자는 그림에 있으니 숨기고, 도서관 청구기호 라벨만 위에 붙임 */
 .spine.has-spine { background: var(--spine-img) center / 100% 100% no-repeat, var(--c); box-shadow: inset 1px 0 0 rgb(255 255 255 / .25), inset -1px 0 0 rgb(0 0 0 / .14); }
 .spine.has-spine .t { visibility: hidden; }
+.spine.thin .lbl { display: none; }   /* 아주 얇은 책은 청구기호 라벨이 잘려서 뺌 */
 .shelf-more { display: flex; justify-content: center; margin-top: var(--space-3); }
 /* 휴대폰: 한 줄로 옆으로 넘겨 보기 */
 @media (max-width: 640px) {
@@ -1135,7 +1136,7 @@ function renderShelf() {
       const h = 220 + (hs % 9) * 9;
       let w = Math.round(Math.max(22, Math.min(40, 15 + (Number(b.pages) || 220) / 20)) * (small ? .85 : 1));   // 책등 두께: 쪽수에 비례
       const r = b.spine ? spineRatio(b.spine) : 0;     // 책등 그림이 있으면 그림 비율대로
-      if (r) w = Math.round(Math.max(16, Math.min(64, h * scale * r * 1.6)));   // 실제 비율은 너무 얇아서 모두 1.6배로
+      if (r) w = Math.max(6, Math.round(h * scale * r));   // 책등 그림 비율 그대로 (늘리거나 줄이지 않음)
       return { b, w, hs, h };
     });
     // 고른 책은 표지 너비만큼 넓어지니 그만큼 줄마다 자리를 남겨 둠
@@ -1157,7 +1158,7 @@ function renderShelf() {
       const g = genreOf(b.genre), [c1, c2] = callNo(b);
       const style = b.spine ? "has-spine" : b.cover ? "has-img" : "s" + (hs % 5);
       const fs = Math.max(9, Math.min(15, w * .42));
-      const cls = ["spine", style, b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
+      const cls = ["spine", style, w < 18 ? "thin" : "", b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
       const cssUrl = (u) => `url('${encodeURI(u).replace(/'/g, "%27")}')`;
       const img = (b.cover ? `;--img:${cssUrl(b.cover)}` : "") + (b.spine ? `;--spine-img:${cssUrl(b.spine)}` : "");
       return `<button class="${cls}" type="button" data-sel="${esc(b.id)}" aria-pressed="${ui.selId === b.id}" style="--c:${g.color};--w:${w}px;--h:${h}px;--fs:${fs}px${esc(img)}" aria-label="${esc(b.title)}, ${esc(statusName(b.status))}" title="${esc(b.title)}">

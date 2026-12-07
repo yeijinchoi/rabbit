@@ -64,7 +64,7 @@ AGENTS.md              이 파일
   pages, currentPage, startDate: "2026-03-02", endDate, rating /* 0~5 */,
   oneLine, quote, thoughts,
   cover /* 도서관 표지 URL 또는 "data:image/..." 내 사진, 없으면 자동 표지 */,
-  spine /* 책등 그림 주소. 있으면 책장에 진짜 책등(그림 비율×1.6 너비), 없거나 ""면 자동 책등. 표지를 바꾸면 "" 로 비움 */,
+  spine /* 책등 그림 주소. 있으면 책장에 진짜 책등(너비 = 높이 × 그림 비율, 찌그러뜨리지 않음), 없거나 ""면 자동 책등. 표지를 바꾸면 "" 로 비움 */,
   createdAt, demo }
 ```
 - **기존 항목 이름을 바꾸거나 지우지 말 것.** 새 항목 추가는 OK(없을 때의 기본값 처리 필수).

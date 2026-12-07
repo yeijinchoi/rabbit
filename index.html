@@ -612,7 +612,7 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
     </div>
 
     <footer class="foot no-print">
-      <span>기록은 이 기기의 브라우저에만 저장돼요. 기기를 바꾸기 전에 <b>설정 → 파일로 저장</b>으로 백업하세요.</span>
+      <span id="footNote">기록은 이 기기의 브라우저에만 저장돼요. 기기를 바꾸기 전에 <b>설정 → 파일로 저장</b>으로 백업하세요.</span>
       <span>책 정보 · 예스24 / 국립중앙도서관 / 도서관 정보나루</span>
     </footer>
   </div>
@@ -868,6 +868,7 @@ function callNo(b) {
 /* ---- 구글 시트 저장소 (CONFIG.sheetUrl 이 있을 때만) ----
    들어가기: 학번 + 비밀번호 → 시트가 '입장 열쇠(token)'를 줌. 열쇠는 이 창(sessionStorage)에만 두고, 창을 닫으면 사라져요.
    저장: 바뀔 때마다 1초 기다렸다 책장 전체를 시트로 보냄. 실패하면 알려 주고 다시 시도할 수 있어요. */
+if (CONFIG.sheetUrl) $("#footNote").innerHTML = "기록은 학번으로 구글 시트에 저장돼요. 다른 기기에서도 같은 학번으로 들어오면 이어서 쓸 수 있어요.";   // 시트 모드 안내
 const cloud = { on: !!CONFIG.sheetUrl, id: "", token: "", savedAt: "", timer: 0, busy: false, dirty: false, again: false, failed: false };
 const SHEET_ERR = {
   bad_id: "학번은 숫자 4~8자리로 적어 주세요.",

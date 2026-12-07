@@ -126,7 +126,7 @@ input, textarea { caret-color: var(--color-accent); }
 .hot :is(.glow, .glow2, .flip, .stamp, .note, .mb, .pull) { opacity: 0; }
 /* 책장: 책 한 권이 빠져나옴 */
 .hot:is(:hover, :focus-visible) .pull { animation: pull 1.8s cubic-bezier(.3,.7,.3,1) infinite; }
-@keyframes pull { 0% { opacity: 0; transform: translate(-22px, -4.6px); } 10% { opacity: 1; } 40%, 70% { opacity: 1; transform: none; } 92% { opacity: 1; transform: translate(-22px, -4.6px); } 100% { opacity: 0; transform: translate(-22px, -4.6px); } }
+@keyframes pull { 0% { opacity: 0; transform: translate(-16px, -3.4px); } 10% { opacity: 1; } 40%, 70% { opacity: 1; transform: none; } 92% { opacity: 1; transform: translate(-16px, -3.4px); } 100% { opacity: 0; transform: translate(-16px, -3.4px); } }
 .pull { filter: drop-shadow(2px 3px 2px rgb(60 40 25 / .25)); }
 .hot:is(:hover, :focus-visible) .under, .hot:is(:hover, :focus-visible) .mv { opacity: 1; }
 /* 달력: 한 장 넘기기 */
@@ -1410,10 +1410,10 @@ const ROOM_FX = {
   shelf: {
     // 칸에서 책 한 권이 쏙 빠져나왔다 들어감 (앞면·윗면·옆면으로 그린 상자)
     fx: `<g class="pull">` +
-        `<polygon points="204,388.8 226,393.4 226,343.4 204,338.8" fill="#8f6f60"/>` +
-        `<polygon points="197,341 204,338.8 226,343.4 219,345.6" fill="#f3ece2"/>` +
-        `<polygon points="219,395.6 226,393.4 226,343.4 219,345.6" fill="#b58472"/>` +
-        `<polygon points="219,389.6 226,387.4 226,385.9 219,388.1" fill="#e9d6b8"/><polygon points="219,353.6 226,351.4 226,349.9 219,352.1" fill="#e9d6b8"/></g>`,
+        `<polygon points="201.5,389.6 217.5,393.0 217.5,343.0 201.5,339.6" fill="#8f6f60"/>` +
+        `<polygon points="197,341 201.5,339.6 217.5,343.0 213,344.4" fill="#f3ece2"/>` +
+        `<polygon points="213,394.4 217.5,393.0 217.5,343.0 213,344.4" fill="#b58472"/>` +
+        `<polygon points="213,388.4 217.5,387.0 217.5,385.5 213,386.9" fill="#e9d6b8"/><polygon points="213,352.4 217.5,351.0 217.5,349.5 213,350.9" fill="#e9d6b8"/></g>`,
   },
   now: {
     fx: `<ellipse class="glow" cx="556" cy="489" rx="62" ry="22"/><ellipse class="glow2" cx="556" cy="436" rx="20" ry="5"/>` +

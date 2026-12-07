@@ -3,282 +3,474 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>나의 독서 책장</title>
+<title>book shelf!</title>
 <!--
   ============================================================
-  나의 독서 책장 — 중학생 독서 기록 웹앱 (파일 하나로 동작)
+  book shelf! — 중학생 독서 기록 책장 (파일 하나로 동작)
   ------------------------------------------------------------
   [Gemini 등 AI로 수정할 때 안내]
-  - 이 파일은 4개 구역으로 나뉩니다.
-      1) <style>  : 디자인 (색·글꼴은 맨 위 :root 의 '디자인 토큰'만 바꾸면 전체가 바뀜)
-      2) <body>   : 화면 뼈대 (HTML)
-      3) CONFIG   : 학교 이름, 장르 목록, 목표 권수 등 '설정값'
-      4) <script> : 동작 (저장/불러오기/그리기)
-  - 데이터는 브라우저 localStorage 에 저장됩니다. (키: STORAGE_KEY)
-  - 책 한 권의 데이터 모양은 아래 script 의 "책 데이터 구조" 주석을 보세요.
+  이 파일은 4개 구역으로 나뉩니다.
+    1) <style>  : 디자인. 맨 위 :root 의 '디자인 토큰'만 바꾸면 전체 색·글꼴이 바뀜
+    2) <body>   : 화면 뼈대 (HTML)
+                  ① 어두운 책장 캐러셀 (#carousel)
+                  ② 흰 종이 대시보드: what i read / 달력 / 전체 목록
+                  ③ 대화상자: 책 기록, 책 보기, 설정·백업
+    3) CONFIG   : 학교 이름, 장르와 색, 목표 권수 등 '설정값'
+    4) <script> : 동작 (저장/불러오기/그리기). render* 함수가 화면 한 덩어리씩 그림
+  데이터는 브라우저 localStorage 에 저장됩니다. (키: STORAGE_KEY)
+  책 한 권의 데이터 모양은 script 의 "책 데이터 구조" 주석을 보세요.
   ============================================================
 -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" rel="stylesheet">
 <style>
 /* ============ 1) 디자인 토큰 ============ */
 :root {
-  /* 기본 색 (원재료) */
-  --paper-50:  #fbf8f1;
-  --paper-100: #f4eee2;
-  --paper-200: #e8dfcc;
-  --ink-900:   #1f2a37;
-  --ink-600:   #4b5563;
-  --ink-400:   #8a8f98;
-  --green-700: #2f5d50;
-  --green-800: #234639;
-  --wood-500:  #9a6b43;
-  --wood-700:  #6e4a2c;
+  /* 종이(밝은 영역) */
+  --color-desk:        #f7f1d6;   /* 페이지 바깥 배경 (연노랑 책상) */
+  --color-page:        #ffffff;   /* 흰 종이 */
+  --color-text:        #191919;
+  --color-text-muted:  #73726e;
+  --color-text-faint:  #a5a49f;
+  --color-line:        #e9e9e7;
+  --color-line-strong: #191919;
+  --color-hover:       #f4f4f2;
 
-  /* 역할별 색 (화면은 이것만 사용) */
-  --color-bg:          var(--paper-100);
-  --color-surface:     var(--paper-50);
-  --color-border:      var(--paper-200);
-  --color-text:        var(--ink-900);
-  --color-text-muted:  var(--ink-600);
-  --color-text-faint:  var(--ink-400);
-  --color-primary:     var(--green-700);
-  --color-primary-hover: var(--green-800);
-  --color-on-primary:  #ffffff;
-  --color-shelf:       var(--wood-500);
-  --color-shelf-edge:  var(--wood-700);
-  --color-danger:      #b4432f;
-  --color-warning:     #b7791f;
+  /* 어두운 책장(캐러셀) */
+  --color-dark:        #1c1c1c;
+  --color-dark-line:   #4a4a4a;
+  --color-on-dark:     #f2f2f2;
+  --color-on-dark-muted: #9b9b9b;
+
+  /* 포인트 */
+  --color-accent:      #e0392b;   /* 빨강: 선택, 책갈피, 진행 막대 */
+  --color-accent-soft: #fbe4e1;
+  --color-star:        #6b5bd2;
   --color-success:     #2f7a4f;
-  --color-star:        #d99a1e;
+  --color-danger:      #c4372a;
+  --color-warning:     #a86a12;
 
   /* 글꼴 */
-  --font-heading: "Gowun Batang", "Noto Serif KR", serif;
-  --font-body: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 
   /* 간격 · 모서리 · 그림자 · 움직임 */
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
-  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 14px;
-  --shadow-card: 0 1px 2px rgb(31 42 55 / .06), 0 4px 14px rgb(31 42 55 / .06);
-  --shadow-pop: 0 18px 50px rgb(31 42 55 / .22);
-  --ease: cubic-bezier(.2, .7, .2, 1);
-  --dur: 180ms;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --radius-sm: 3px; --radius-md: 6px; --radius-lg: 10px;
+  --shadow-cover: 0 2px 4px rgb(0 0 0 / .12), 0 8px 18px rgb(0 0 0 / .14);
+  --shadow-pop: 0 24px 60px rgb(0 0 0 / .28);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --dur: 220ms;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body {
-  font-family: var(--font-body);
-  background: var(--color-bg);
-  color: var(--color-text);
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  word-break: keep-all;
-}
+html { scrollbar-color: var(--color-text-faint) transparent; }
+body { font-family: var(--font); background: var(--color-desk); color: var(--color-text); line-height: 1.55; -webkit-font-smoothing: antialiased; word-break: keep-all; font-feature-settings: "tnum"; }
 button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
-::selection { background: #cfe0d8; color: var(--color-text); }
-input, textarea { caret-color: var(--color-primary); }
-html { scrollbar-color: var(--color-text-faint) var(--color-bg); }
+button { cursor: pointer; }
+::selection { background: var(--color-accent-soft); color: var(--color-text); }
+input, textarea { caret-color: var(--color-accent); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .icon { width: 18px; height: 18px; flex: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.wrap { max-width: 1080px; margin: 0 auto; padding: var(--space-4) var(--space-4) var(--space-8); padding-left: max(var(--space-4), env(safe-area-inset-left)); padding-right: max(var(--space-4), env(safe-area-inset-right)); }
+/* 바깥 틀: 책상 위 한 장의 종이 */
+.sheet { max-width: 1180px; margin: var(--space-8) auto; background: var(--color-page); box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 40px rgb(80 60 0 / .08); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 760px) { .sheet { margin: 0; border-radius: 0; } }
 
-/* ---------- 머리말 ---------- */
-.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); padding: var(--space-6) 0 var(--space-4); border-bottom: 1px solid var(--color-border); }
-.top .school { font-size: .85rem; color: var(--color-text-muted); margin: 0 0 var(--space-1); letter-spacing: .02em; }
-.top h1 { font-family: var(--font-heading); font-size: clamp(1.7rem, 4vw, 2.3rem); margin: 0; line-height: 1.2; }
-.top h1 .owner { color: var(--color-primary); }
-.top-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+/* ============ ① 어두운 책장 캐러셀 ============ */
+.carousel { background: var(--color-dark); color: var(--color-on-dark); padding: var(--space-5) var(--space-6) var(--space-6); position: relative; }
+.c-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-4); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.c-top .boxed { justify-self: start; border: 1px solid var(--color-on-dark); padding: 1px 6px; }
+.c-top .logo { display: flex; align-items: center; gap: 6px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.c-top .logo b { color: var(--color-accent); font-size: 1.05rem; letter-spacing: -.02em; }
+.c-top .logo span { font-size: .62rem; line-height: 1.05; letter-spacing: .04em; }
+.c-top .right { justify-self: end; color: var(--color-on-dark); }
 
-/* ---------- 버튼 ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-surface); cursor: pointer; font-weight: 600; font-size: .95rem; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
-.btn:hover { border-color: var(--color-text-faint); }
-.btn:active { transform: translateY(1px); }
-.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
-.btn-primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.c-tabs { display: flex; justify-content: center; margin: var(--space-5) 0 var(--space-4); flex-wrap: wrap; }
+.c-tab { background: none; border: 1px solid var(--color-on-dark-muted); border-left-width: 0; color: var(--color-on-dark); font-size: .72rem; padding: 2px 9px; min-height: 26px; letter-spacing: .03em; }
+.c-tab:first-child { border-left-width: 1px; }
+.c-tab[aria-pressed="true"] { background: var(--color-on-dark); color: var(--color-dark); border-color: var(--color-on-dark); }
+
+.c-stage { position: relative; height: 300px; overflow: hidden; }
+.c-track { position: absolute; left: 0; top: 0; height: 100%; display: flex; align-items: center; gap: 14px; transition: transform 520ms var(--ease); will-change: transform; }
+.spine {
+  position: relative; flex: none; width: var(--w, 42px); height: 252px; border: 0; padding: 0; border-radius: 2px;
+  background: var(--spine, #555) center / cover no-repeat; color: #fff; overflow: hidden;
+  box-shadow: inset 2px 0 0 rgb(255 255 255 / .14), inset -2px 0 0 rgb(0 0 0 / .3);
+  transition: transform var(--dur) var(--ease), filter var(--dur) var(--ease);
+  filter: saturate(.9) brightness(.92);
+}
+.spine::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .25), rgb(255 255 255 / .06) 40%, rgb(0 0 0 / .2)), repeating-linear-gradient(0deg, transparent 0 3px, rgb(0 0 0 / .05) 3px 4px); }
+.spine.has-img::before { background: linear-gradient(90deg, rgb(0 0 0 / .55), rgb(0 0 0 / .25) 50%, rgb(0 0 0 / .55)); }
+.spine:hover, .spine:focus-visible { transform: translateY(-6px); filter: none; }
+.spine .t { position: absolute; inset: 14px 0 34px; writing-mode: vertical-rl; display: flex; align-items: center; font-weight: 800; font-size: .95rem; letter-spacing: -.02em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0 auto; text-shadow: 0 1px 2px rgb(0 0 0 / .4); }
+.spine .y { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: .62rem; opacity: .85; }
+.spine.is-reading::after { content: ""; position: absolute; top: 0; right: 7px; width: 7px; height: 26px; background: var(--color-accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.spine.is-wish { opacity: .45; }
+
+.feature { position: relative; flex: none; width: 196px; height: 282px; border: 0; padding: 0; background: none; margin: 0 22px 0 14px; transition: transform var(--dur) var(--ease); }
+.feature:hover { transform: translateY(-3px); }
+.feature .page { position: absolute; top: 6px; bottom: 6px; width: 100%; border-radius: 2px; }
+.feature .page.p1 { left: 10px; background: #e9e6df; }
+.feature .page.p2 { left: 20px; background: var(--color-accent); }
+.feature .cover { position: absolute; inset: 0; box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
+.feature .tag { position: absolute; top: 10px; left: -6px; background: var(--color-accent); color: #fff; font-size: .66rem; font-weight: 700; padding: 2px 8px; z-index: 2; }
+
+.c-caption { text-align: center; min-height: 82px; margin-top: var(--space-3); }
+.c-caption h2 { margin: 0; font-weight: 500; font-size: 1.45rem; letter-spacing: -.02em; }
+.c-caption .sub { color: var(--color-accent); font-size: .8rem; font-weight: 600; margin-top: 2px; }
+.c-caption .date { font-size: .74rem; color: var(--color-on-dark); margin-top: 4px; }
+.c-arrow { position: absolute; bottom: 52px; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--color-on-dark); }
+.c-arrow:hover { color: var(--color-accent); }
+.c-arrow.prev { left: var(--space-3); } .c-arrow.next { right: var(--space-3); }
+@media (max-width: 560px) {
+  .carousel { padding: var(--space-4) var(--space-4) var(--space-5); }
+  .c-top { grid-template-columns: 1fr auto; } .c-top .right { display: none; }
+  .c-stage, .c-empty { height: 250px; }
+  .spine { height: 210px; }
+  .feature { width: 152px; height: 222px; margin: 0 16px 0 10px; }
+  .c-arrow { bottom: 40px; }
+}
+.c-empty { height: 300px; display: grid; place-items: center; text-align: center; color: var(--color-on-dark-muted); }
+.c-empty strong { display: block; color: var(--color-on-dark); font-size: 1.2rem; font-weight: 600; margin-bottom: 6px; }
+
+/* ============ ② 흰 종이 대시보드 ============ */
+.paper { padding: var(--space-12) clamp(var(--space-5), 6vw, 72px) var(--space-12); }
+.page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-5); border-bottom: 1px solid var(--color-line); }
+.page-head h1 { margin: 0; font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.1; }
+.page-head .who { font-size: .82rem; color: var(--color-text-muted); margin-top: 6px; }
+.head-actions { display: flex; gap: var(--space-2); }
+
+.h2 { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.045em; line-height: 1.15; }
+.h2-sub { font-size: .72rem; color: var(--color-text-muted); margin-top: 2px; }
+.mini-label { display: flex; align-items: center; justify-content: space-between; font-size: .72rem; color: var(--color-text-muted); padding-bottom: 6px; border-bottom: 1px solid var(--color-line); margin-bottom: var(--space-4); }
+.mini-label button { background: none; border: 0; color: var(--color-text-faint); padding: 2px 4px; min-width: 28px; min-height: 28px; display: grid; place-items: center; }
+.mini-label button:hover { color: var(--color-text); }
+
+/* 버튼 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-line); background: var(--color-page); font-weight: 600; font-size: .9rem; transition: background var(--dur) var(--ease); }
+.btn:hover { background: var(--color-hover); }
+.btn-dark { background: var(--color-text); color: #fff; border-color: var(--color-text); }
+.btn-dark:hover { background: #333; }
 .btn-danger { color: var(--color-danger); }
-.btn-ghost { background: transparent; border-color: transparent; }
-.btn-ghost:hover { background: var(--color-surface); }
+.btn-icon { padding: 0; width: 40px; }
 
-/* ---------- 알림 띠 ---------- */
-.banner { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: 1px solid; font-size: .95rem; }
+.banner { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: .9rem; display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .banner[hidden] { display: none; }
-.banner.warn { border-color: var(--color-warning); background: #fdf5e6; }
-.banner.error { border-color: var(--color-danger); background: #fbecea; }
-.banner.ok { border-color: var(--color-success); background: #ebf5ef; }
+.banner.warn { background: #fdf3e1; color: #6b4a10; }
+.banner.error { background: #fbe9e7; color: #7a2219; }
+.banner.ok { background: #e8f3ec; color: #1f5636; }
+.banner.info { background: var(--color-hover); color: var(--color-text); }
+.banner button { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; min-height: 32px; }
 
-/* ---------- 통계 ---------- */
-.stats { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); margin: var(--space-6) 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
-.stat { padding: var(--space-4) var(--space-6); border-left: 1px solid var(--color-border); }
-.stat:first-child { border-left: 0; }
-.stat:first-child .value { font-size: 2.2rem; }
-@media (max-width: 760px) {
-  .stats { grid-template-columns: 1fr 1fr; }
-  .stat { border-left: 0; border-top: 1px solid var(--color-border); padding: var(--space-3) var(--space-4); }
-  .stat:first-child { grid-column: 1 / -1; border-top: 0; }
-  .stat:nth-child(odd):not(:first-child) { border-left: 1px solid var(--color-border); }
-}
-.stat .label { font-size: .85rem; color: var(--color-text-muted); }
-.stat .value { font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 1.7rem; line-height: 1.2; margin-top: var(--space-1); }
-.stat .value small { font-family: var(--font-body); font-size: .85rem; color: var(--color-text-muted); margin-left: 2px; }
-.goal-bar { height: 8px; border-radius: 99px; background: var(--color-border); margin-top: var(--space-2); overflow: hidden; }
-.goal-bar > span { display: block; height: 100%; background: var(--color-primary); border-radius: inherit; transition: width 400ms var(--ease); }
+/* 상단 2단: what i read | 달력 */
+.dash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(var(--space-8), 5vw, 72px); margin-top: var(--space-12); }
+@media (max-width: 980px) { .dash { grid-template-columns: 1fr; } }
+.wir-head { padding-bottom: var(--space-5); border-bottom: 1px solid var(--color-line-strong); margin-bottom: var(--space-5); }
 
-/* ---------- 필터 ---------- */
-.toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
-.tabs { display: flex; gap: var(--space-1); background: var(--color-surface); border: 1px solid var(--color-border); padding: var(--space-1); border-radius: var(--radius-md); flex-wrap: wrap; }
-.tab { min-height: 38px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; cursor: pointer; font-weight: 600; color: var(--color-text-muted); }
-.tab[aria-selected="true"] { background: var(--color-primary); color: var(--color-on-primary); }
-.tab .n { font-family: var(--font-mono); font-size: .8rem; opacity: .75; margin-left: 4px; }
-.search { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); min-width: 200px; flex: 1 1 200px; max-width: 320px; }
+.quote-box { margin-bottom: var(--space-8); }
+.quote-box blockquote { margin: 0; font-size: .92rem; line-height: 1.8; white-space: pre-wrap; }
+.quote-box .src { font-size: .72rem; color: var(--color-text-muted); margin-top: var(--space-3); }
+.quote-box .none { color: var(--color-text-faint); font-size: .9rem; }
 
-/* ---------- 책장 ---------- */
-.shelf-case { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-4) 0; box-shadow: var(--shadow-card); }
-.shelf-row { display: flex; align-items: flex-end; gap: 3px; min-height: 196px; padding: 0 var(--space-2); border-bottom: 12px solid var(--color-shelf); box-shadow: 0 6px 0 -2px var(--color-shelf-edge); margin-bottom: var(--space-6); overflow-x: auto; scrollbar-width: thin; }
-.book {
-  --spine: #777; position: relative; flex: 0 0 auto; width: var(--w, 40px); height: var(--h, 170px);
-  background: var(--spine); color: #fff; border: 0; border-radius: 3px 3px 1px 1px; cursor: pointer; padding: 10px 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  box-shadow: inset 3px 0 0 rgb(255 255 255 / .18), inset -3px 0 0 rgb(0 0 0 / .18);
-  transition: transform var(--dur) var(--ease);
-}
-.book:hover, .book:focus-visible { transform: translateY(-10px); }
-.book .spine-title { writing-mode: vertical-rl; font-family: var(--font-heading); font-weight: 700; font-size: .88rem; line-height: 1.1; max-height: calc(100% - 30px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.book .spine-mark { font-size: .7rem; opacity: .9; }
-.book.is-reading::after { content: ""; position: absolute; top: -2px; right: 6px; width: 8px; height: 30px; background: var(--color-danger); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%); }
-.book.is-wish { opacity: .55; outline: 2px dashed rgb(0 0 0 / .25); outline-offset: -4px; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+@media (max-width: 560px) { .trio { grid-template-columns: 1fr 1fr; } .trio > :last-child { grid-column: 1 / -1; } }
 
-.empty { text-align: center; padding: var(--space-8) var(--space-4) calc(var(--space-8) + var(--space-4)); color: var(--color-text-muted); }
-.empty h2 { font-family: var(--font-heading); color: var(--color-text); margin: 0 0 var(--space-2); font-size: 1.3rem; }
-.empty p { margin: 0 0 var(--space-4); }
+/* 표지 (이미지 또는 자동 생성) */
+.cover { position: relative; overflow: hidden; border-radius: 2px; background: var(--c, #555); color: #fff; box-shadow: var(--shadow-cover); }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover.gen { display: flex; flex-direction: column; justify-content: space-between; padding: 10% 10% 9%; }
+.cover.gen::before { content: ""; position: absolute; left: 6%; top: 0; bottom: 0; width: 1px; background: rgb(255 255 255 / .25); }
+.cover.gen .ct { font-weight: 800; letter-spacing: -.04em; line-height: 1.15; font-size: var(--fs, 1rem); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; padding-left: 6%; }
+.cover.gen .ca { font-size: calc(var(--fs, 1rem) * .55); opacity: .85; padding-left: 6%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- 장르 범례 ---------- */
-.legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding: 0; list-style: none; font-size: .85rem; color: var(--color-text-muted); }
-.legend li { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { width: 12px; height: 12px; border-radius: 2px; background: var(--c); }
+.now { text-align: center; position: relative; }
+.now .cover-btn { display: block; margin: 0 auto; border: 0; padding: 0; background: none; }
+.now .cover { width: 92px; height: 132px; margin: var(--space-2) auto 0; --fs: .8rem; }
+.now .ttl { font-size: .86rem; font-weight: 700; margin-top: var(--space-4); letter-spacing: -.02em; }
+.now .au { font-size: .7rem; color: var(--color-text-muted); }
+.now .nav { position: absolute; left: -6px; right: -6px; top: 112px; display: flex; justify-content: space-between; pointer-events: none; }
+.now .nav button { pointer-events: auto; background: none; border: 0; color: var(--color-text-faint); width: 28px; height: 28px; display: grid; place-items: center; }
+.now .nav button:hover { color: var(--color-text); }
+.now .prog { margin-top: var(--space-4); display: flex; align-items: center; gap: var(--space-2); font-size: .66rem; color: var(--color-text-muted); }
+.bar { flex: 1; height: 2px; background: var(--color-line); position: relative; }
+.bar > span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--color-text); transition: width 500ms var(--ease); }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: var(--color-accent); margin: 0 auto; }
 
-/* ---------- 대화상자(모달) ---------- */
-dialog { border: 0; padding: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-pop); width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
-dialog::backdrop { background: rgb(31 42 55 / .45); }
-.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--color-border); position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
-.dlg-head h2 { font-family: var(--font-heading); margin: 0; font-size: 1.3rem; }
+.wish ul { list-style: none; margin: 0; padding: 0; }
+.wish li + li { margin-top: var(--space-3); }
+.wish ul button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 4px 0; border-radius: var(--radius-sm); }
+.wish ul button:hover .wt { text-decoration: underline; text-underline-offset: 3px; }
+.wish .wt { font-size: .84rem; font-weight: 600; letter-spacing: -.02em; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wish .wa { font-size: .68rem; color: var(--color-text-faint); }
+.muted-note { font-size: .8rem; color: var(--color-text-faint); }
+
+.year .big { font-size: 1.6rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.year .big small { font-size: .72rem; font-weight: 400; color: var(--color-text-muted); margin-left: 2px; }
+.year .goal { display: flex; align-items: center; gap: var(--space-2); padding-bottom: var(--space-2); border-bottom: 2px solid var(--color-text); }
+.year .goal .pct { margin-left: auto; font-size: .66rem; color: var(--color-text-muted); }
+.year dl { margin: var(--space-4) 0 0; display: grid; gap: var(--space-3); }
+.year dt { font-size: .66rem; color: var(--color-text-muted); }
+.year dd { margin: 0; font-size: .95rem; font-weight: 700; letter-spacing: -.02em; }
+.year dd small { font-size: .68rem; font-weight: 400; color: var(--color-text-muted); margin-left: 4px; }
+
+/* 달력 */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-5); }
+.cal-nav { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--color-text-muted); }
+.cal-nav button { background: none; border: 0; width: 32px; height: 32px; display: grid; place-items: center; color: var(--color-text-muted); }
+.cal-nav button:hover { color: var(--color-text); }
+.cal-nav .today { width: auto; padding: 0 4px; font-size: .7rem; }
+.cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); font-size: .62rem; letter-spacing: .08em; color: var(--color-text-muted); font-weight: 600; padding: 0 0 6px 6px; }
+.week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 7px; row-gap: 3px; border-top: 1px solid var(--color-text-muted); min-height: 104px; padding-bottom: 6px;
+  background-image: linear-gradient(to right, var(--color-line) 1px, transparent 1px); background-size: calc(100% / 7) 100%; }
+.week .dn { grid-row: 1 / span 3; font-size: .78rem; padding: 4px 0 0 6px; align-self: start; }
+.week .dn.out { color: var(--color-text-faint); }
+.week .dn.is-today span { background: var(--color-accent); color: #fff; border-radius: 99px; padding: 0 6px; margin-left: -4px; }
+.cbar { border-radius: 1px; opacity: .55; border: 0; padding: 0; min-height: 7px; }
+.cbar:hover, .cbar:focus-visible { opacity: 1; }
+.ccov { justify-self: center; align-self: start; border: 0; padding: 0; background: none; position: relative; z-index: 1; margin-top: 2px; }
+.ccov .cover { width: 46px; height: 66px; --fs: .5rem; transition: transform var(--dur) var(--ease); }
+.ccov:hover .cover { transform: translateY(-3px) rotate(-2deg); }
+.ccov .more { position: absolute; top: -6px; right: -8px; background: var(--color-text); color: #fff; font-size: .6rem; border-radius: 99px; padding: 0 5px; }
+@media (max-width: 560px) { .ccov .cover { width: 32px; height: 46px; } .week { min-height: 84px; } }
+
+/* 전체 목록 표 */
+.list-sec { margin-top: var(--space-12); }
+.list-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; margin: var(--space-5) 0 var(--space-3); }
+.seg { display: flex; gap: 2px; flex-wrap: wrap; }
+.seg button { background: none; border: 0; border-radius: var(--radius-sm); padding: 4px 10px; min-height: 32px; font-size: .82rem; color: var(--color-text-muted); }
+.seg button[aria-pressed="true"] { background: var(--color-hover); color: var(--color-text); font-weight: 700; }
+.seg .n { font-size: .7rem; color: var(--color-text-faint); margin-left: 3px; }
+.search { min-height: 36px; padding: 0 var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-page); width: 220px; max-width: 100%; font-size: .85rem; }
+.table-wrap { overflow-x: auto; border-top: 1px solid var(--color-line); }
+table.books { width: 100%; border-collapse: collapse; font-size: .8rem; min-width: 820px; }
+.books th { text-align: left; font-weight: 500; color: var(--color-text-muted); font-size: .72rem; padding: 8px 10px; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+.books td { padding: 7px 10px; border-bottom: 1px solid var(--color-line); white-space: nowrap; vertical-align: middle; }
+.books tbody tr { cursor: pointer; }
+.books tbody tr:hover { background: var(--color-hover); }
+.books td.title { font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.books td.one { max-width: 260px; overflow: hidden; text-overflow: ellipsis; color: var(--color-text-muted); }
+.books td.num { text-align: right; }
+.books .stars { color: var(--color-star); letter-spacing: -1px; }
+.chip { display: inline-block; font-size: .72rem; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--t); color: var(--k); white-space: nowrap; }
+.st { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; padding: 1px 8px 1px 6px; border-radius: 99px; background: var(--color-hover); }
+.st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.st.done { color: var(--color-success); background: #e8f3ec; }
+.st.reading { color: var(--color-accent); background: var(--color-accent-soft); }
+.st.wish { color: var(--color-text-muted); }
+.list-count { font-size: .72rem; color: var(--color-text-faint); text-align: center; margin-top: var(--space-3); }
+.list-empty { padding: var(--space-8) 0; text-align: center; color: var(--color-text-muted); font-size: .9rem; }
+
+.empty-hero { margin-top: var(--space-12); text-align: center; padding: var(--space-12) var(--space-4); border: 1px dashed var(--color-line); border-radius: var(--radius-lg); }
+.empty-hero h2 { margin: 0 0 var(--space-2); font-size: 1.4rem; font-weight: 800; letter-spacing: -.04em; }
+.empty-hero p { margin: 0 0 var(--space-5); color: var(--color-text-muted); }
+.empty-hero .row { display: flex; gap: var(--space-2); justify-content: center; flex-wrap: wrap; }
+
+.foot { padding: var(--space-5) var(--space-6); border-top: 1px solid var(--color-line); font-size: .72rem; color: var(--color-text-faint); display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+
+/* ============ ③ 대화상자 ============ */
+dialog { border: 0; padding: 0; border-radius: var(--radius-lg); background: var(--color-page); color: var(--color-text); box-shadow: var(--shadow-pop); width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+dialog::backdrop { background: rgb(20 20 20 / .55); }
+dialog[open] { animation: pop 260ms var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-5) var(--space-6) var(--space-4); position: sticky; top: 0; background: var(--color-page); z-index: 2; border-bottom: 1px solid var(--color-line); }
+.dlg-head h2 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.04em; }
 .dlg-body { padding: var(--space-6); }
-.dlg-foot { display: flex; justify-content: space-between; gap: var(--space-2); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--color-border); position: sticky; bottom: 0; background: var(--color-surface); flex-wrap: wrap; }
+.dlg-foot { display: flex; gap: var(--space-2); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--color-line); position: sticky; bottom: 0; background: var(--color-page); flex-wrap: wrap; }
 .dlg-foot .right { display: flex; gap: var(--space-2); margin-left: auto; }
 
-/* 입력 양식 */
+.form-top { display: grid; grid-template-columns: 120px 1fr; gap: var(--space-5); margin-bottom: var(--space-5); }
+.cover-pick { display: flex; flex-direction: column; gap: var(--space-2); }
+.cover-pick .cover { width: 120px; height: 172px; --fs: 1rem; }
+.cover-pick .links { display: flex; gap: var(--space-2); font-size: .74rem; }
+.cover-pick .links button { background: none; border: 0; padding: 4px 0; color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; min-height: 28px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
-.field { display: flex; flex-direction: column; gap: 6px; }
+.form-top .form-grid { align-content: start; }
+.field { display: flex; flex-direction: column; gap: 5px; }
 .field.full { grid-column: 1 / -1; }
-.field label, .field .label { font-weight: 600; font-size: .92rem; }
-.field .hint { font-size: .8rem; color: var(--color-text-faint); font-weight: 400; }
-.field input, .field select, .field textarea { min-height: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: #fff; }
-.field textarea { min-height: 96px; resize: vertical; line-height: 1.6; }
+.field label, .field .label { font-weight: 600; font-size: .82rem; }
+.field .hint { font-size: .72rem; color: var(--color-text-faint); font-weight: 400; }
+.field input, .field select, .field textarea { min-height: 40px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-page); font-size: .92rem; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--color-text); }
+.field textarea { min-height: 92px; resize: vertical; line-height: 1.65; }
 .field input[aria-invalid="true"] { border-color: var(--color-danger); }
-.err-msg { color: var(--color-danger); font-size: .85rem; }
-.stars { display: flex; gap: 2px; }
-.stars button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; color: var(--color-border); padding: 0; line-height: 1; }
-.stars button.on { color: var(--color-star); }
+.err-msg { color: var(--color-danger); font-size: .78rem; }
+.rate { display: flex; gap: 0; }
+.rate button { width: 40px; height: 40px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--color-line); }
+.rate button.on { color: var(--color-star); }
+@media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } .form-top { grid-template-columns: 1fr; } .cover-pick { align-items: center; } .dlg-body, .dlg-head, .dlg-foot { padding-left: var(--space-4); padding-right: var(--space-4); } }
 
-/* 상세 보기 */
-.detail-meta { color: var(--color-text-muted); margin: 0 0 var(--space-4); }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
-.chip { font-size: .82rem; padding: 2px 10px; border-radius: 99px; background: var(--color-bg); border: 1px solid var(--color-border); }
-.chip.genre { color: #fff; border-color: transparent; background: var(--c); }
-.detail-block { margin-bottom: var(--space-4); }
-.detail-block h3 { font-size: .85rem; color: var(--color-text-muted); margin: 0 0 var(--space-1); font-weight: 600; }
-.detail-block p { margin: 0; white-space: pre-wrap; }
-.quote { font-family: var(--font-heading); font-size: 1.05rem; background: var(--color-bg); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
-.quote::before { content: "“"; color: var(--color-primary); font-size: 1.6em; line-height: 0; vertical-align: -.35em; margin-right: 4px; }
+.view-top { display: grid; grid-template-columns: 110px 1fr; gap: var(--space-5); margin-bottom: var(--space-6); }
+.view-top .cover { width: 110px; height: 158px; --fs: .9rem; }
+.view-meta { font-size: .84rem; color: var(--color-text-muted); display: grid; gap: 4px; align-content: start; }
+.view-meta .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.view-meta .stars { color: var(--color-star); }
+.block { margin-bottom: var(--space-5); }
+.block h3 { font-size: .72rem; color: var(--color-text-muted); margin: 0 0 6px; font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--color-line); }
+.block p { margin: 0; white-space: pre-wrap; font-size: .92rem; line-height: 1.75; }
+.block.q p { font-size: 1rem; }
 .faint { color: var(--color-text-faint); }
 
-.foot { margin-top: var(--space-8); font-size: .8rem; color: var(--color-text-faint); text-align: center; }
+/* 움직임 줄이기 */
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 
-@media (max-width: 560px) {
-  .form-grid { grid-template-columns: 1fr; }
-  .dlg-body, .dlg-head, .dlg-foot { padding-left: var(--space-4); padding-right: var(--space-4); }
-  .search { max-width: none; }
-  .shelf-row { min-height: 170px; }
-}
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-
-/* 인쇄: 책장 대신 독서 목록 표로 출력 */
+/* 인쇄: 독서 목록 표만 */
 .print-only { display: none; }
 @media print {
   body { background: #fff; }
-  .no-print, .shelf-case, .toolbar, .stats .goal-bar { display: none !important; }
+  .sheet { box-shadow: none; margin: 0; }
+  .no-print, .carousel, .dash, .list-sec, .foot, .empty-hero { display: none !important; }
   .print-only { display: block; }
-  .print-table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  .print-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
   .print-table th, .print-table td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
 }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="sheet">
 
-  <!-- ============ 2) 화면 뼈대 ============ -->
-  <header class="top">
-    <div>
-      <p class="school" id="schoolName"></p>
-      <h1><span class="owner" id="ownerName">나</span>의 독서 책장</h1>
+  <!-- ===== ① 어두운 책장 캐러셀 ===== -->
+  <section class="carousel no-print" id="carousel" aria-label="책장">
+    <div class="c-top">
+      <span class="boxed" id="cSchool">BOOK SHELF / 책장</span>
+      <span class="logo"><b id="cOwner">나의</b><span>BOOK<br>SHELF</span></span>
+      <span class="right" id="cSince"></span>
     </div>
-    <div class="top-actions no-print">
-      <button class="btn btn-primary" id="addBtn" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>책 꽂기</button>
-      <button class="btn" id="settingsBtn" type="button">설정 · 백업</button>
-    </div>
-  </header>
-
-  <div class="banner" id="banner" role="status" hidden></div>
-
-  <section class="stats" aria-label="독서 통계" id="stats"></section>
-
-  <div class="toolbar no-print">
-    <div class="tabs" role="tablist" aria-label="읽기 상태" id="tabs"></div>
-    <input class="search" id="search" type="search" placeholder="책 제목·지은이 찾기" aria-label="책 찾기">
-  </div>
-
-  <section class="shelf-case" aria-label="책장">
-    <div id="shelf"></div>
+    <div class="c-tabs" id="cTabs" role="group" aria-label="연도로 보기"></div>
+    <div class="c-stage" id="cStage"><div class="c-track" id="cTrack"></div></div>
+    <div class="c-caption" id="cCaption" aria-live="polite"></div>
+    <button class="c-arrow prev" type="button" id="cPrev" aria-label="이전 책"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+    <button class="c-arrow next" type="button" id="cNext" aria-label="다음 책"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
   </section>
-  <ul class="legend no-print" id="legend" aria-label="장르 색"></ul>
 
-  <section class="print-only" id="printList"></section>
+  <!-- ===== ② 흰 종이 대시보드 ===== -->
+  <main class="paper">
+    <header class="page-head">
+      <div>
+        <h1 id="pageTitle">book shelf!</h1>
+        <div class="who" id="pageWho"></div>
+      </div>
+      <div class="head-actions no-print">
+        <button class="btn btn-dark" type="button" data-add><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>책 꽂기</button>
+        <button class="btn btn-icon" type="button" id="settingsBtn" aria-label="설정 · 백업" title="설정 · 백업"><svg class="icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+      </div>
+    </header>
 
-  <p class="foot no-print">기록은 이 기기의 브라우저에만 저장돼요. 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>설정 · 백업</b>에서 파일로 저장하세요.</p>
+    <div class="banner" id="banner" role="status" hidden></div>
+    <div id="emptyHero"></div>
+
+    <div class="dash" id="dash">
+      <!-- what i read -->
+      <section aria-labelledby="wirTitle">
+        <div class="wir-head">
+          <h2 class="h2" id="wirTitle">what i read</h2>
+          <div class="h2-sub" id="wirYear"></div>
+        </div>
+        <div class="quote-box">
+          <div class="mini-label"><span>quote · 마음에 남은 문장</span><button type="button" id="quoteNext" aria-label="다른 문장 보기" title="다른 문장"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button></div>
+          <div id="quote"></div>
+        </div>
+        <div class="trio">
+          <div class="now">
+            <div class="mini-label"><span>reading now</span><button type="button" data-add="reading" aria-label="읽는 중인 책 추가"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></button></div>
+            <div id="now"></div>
+          </div>
+          <div class="wish">
+            <div class="mini-label"><span>wishlist</span><button type="button" data-add="wish" aria-label="읽고 싶은 책 추가"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></button></div>
+            <div id="wish"></div>
+          </div>
+          <div class="year">
+            <div class="mini-label"><span>this year</span></div>
+            <div id="year"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 달력 -->
+      <section aria-labelledby="calTitle">
+        <div class="cal-head">
+          <h2 class="h2" id="calTitle"></h2>
+          <div class="cal-nav no-print">
+            <button type="button" id="calPrev" aria-label="이전 달"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 6-6 6 6 6"/></svg></button>
+            <button type="button" class="today" id="calToday">오늘</button>
+            <button type="button" id="calNext" aria-label="다음 달"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="cal-dow" aria-hidden="true"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+        <div id="cal"></div>
+      </section>
+    </div>
+
+    <!-- 전체 목록 -->
+    <section class="list-sec" id="listSec" aria-labelledby="listTitle">
+      <h2 class="h2" id="listTitle">all books</h2>
+      <div class="list-tools no-print">
+        <div class="seg" id="seg" role="group" aria-label="읽기 상태로 거르기"></div>
+        <input class="search" id="search" type="search" placeholder="제목·지은이 찾기" aria-label="책 찾기">
+      </div>
+      <div class="table-wrap">
+        <table class="books">
+          <thead><tr><th>제목</th><th>지은이</th><th>장르</th><th>상태</th><th>시작일</th><th>완독일</th><th>별점</th><th class="num">쪽수</th><th>한 줄 평</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="listFoot"></div>
+    </section>
+
+    <section class="print-only" id="printList"></section>
+  </main>
+
+  <footer class="foot no-print">
+    <span>기록은 이 기기의 브라우저에만 저장돼요. 기기를 바꾸기 전에 <b>··· → 파일로 저장</b>으로 백업하세요.</span>
+    <span id="footCount"></span>
+  </footer>
 </div>
 
-<!-- 책 추가/수정 -->
+<!-- 책 기록 (추가/고치기) -->
 <dialog id="editDlg" aria-labelledby="editTitle">
-  <form id="editForm" method="dialog" novalidate>
+  <form id="editForm" novalidate>
     <div class="dlg-head">
       <h2 id="editTitle">책 꽂기</h2>
-      <button class="btn btn-ghost" type="button" data-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="btn btn-icon" type="button" data-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="dlg-body">
+      <div class="form-top">
+        <div class="cover-pick">
+          <div id="coverPreview"></div>
+          <div class="links">
+            <button type="button" id="coverFileBtn">표지 사진 올리기</button>
+            <button type="button" id="coverClear" hidden>지우기</button>
+          </div>
+          <input type="file" id="coverFile" accept="image/*" hidden>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="f-title">책 제목 *</label>
+            <input id="f-title" name="title" required maxlength="80" autocomplete="off">
+            <span class="err-msg" id="titleErr" hidden>책 제목을 적어 주세요.</span>
+          </div>
+          <div class="field full">
+            <label for="f-author">지은이</label>
+            <input id="f-author" name="author" maxlength="40" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-genre">장르</label>
+            <select id="f-genre" name="genre"></select>
+          </div>
+          <div class="field">
+            <label for="f-status">읽기 상태</label>
+            <select id="f-status" name="status"></select>
+          </div>
+        </div>
+      </div>
       <div class="form-grid">
-        <div class="field full">
-          <label for="f-title">책 제목 *</label>
-          <input id="f-title" name="title" required maxlength="80" autocomplete="off">
-          <span class="err-msg" id="titleErr" hidden>책 제목을 적어 주세요.</span>
-        </div>
         <div class="field">
-          <label for="f-author">지은이</label>
-          <input id="f-author" name="author" maxlength="40" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="f-genre">장르</label>
-          <select id="f-genre" name="genre"></select>
-        </div>
-        <div class="field">
-          <label for="f-status">읽기 상태</label>
-          <select id="f-status" name="status"></select>
-        </div>
-        <div class="field">
-          <label for="f-pages">쪽수</label>
+          <label for="f-pages">전체 쪽수</label>
           <input id="f-pages" name="pages" type="number" min="1" max="5000" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="f-current">지금 읽은 쪽 <span class="hint">읽는 중일 때</span></label>
+          <input id="f-current" name="currentPage" type="number" min="0" max="5000" inputmode="numeric">
         </div>
         <div class="field">
           <label for="f-start">읽기 시작한 날</label>
@@ -290,7 +482,7 @@ dialog::backdrop { background: rgb(31 42 55 / .45); }
         </div>
         <div class="field full">
           <span class="label" id="ratingLabel">별점</span>
-          <div class="stars" id="stars" role="radiogroup" aria-labelledby="ratingLabel"></div>
+          <div class="rate" id="rate" role="radiogroup" aria-labelledby="ratingLabel"></div>
         </div>
         <div class="field full">
           <label for="f-oneline">한 줄 평 <span class="hint">이 책을 한 문장으로 말하면?</span></label>
@@ -310,33 +502,33 @@ dialog::backdrop { background: rgb(31 42 55 / .45); }
       <button class="btn btn-danger" type="button" id="deleteBtn" hidden>책장에서 빼기</button>
       <div class="right">
         <button class="btn" type="button" data-close>취소</button>
-        <button class="btn btn-primary" type="submit">저장</button>
+        <button class="btn btn-dark" type="submit">저장</button>
       </div>
     </div>
   </form>
 </dialog>
 
-<!-- 책 상세 -->
+<!-- 책 보기 -->
 <dialog id="viewDlg" aria-labelledby="viewTitle">
   <div class="dlg-head">
     <h2 id="viewTitle"></h2>
-    <button class="btn btn-ghost" type="button" data-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="btn btn-icon" type="button" data-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <div class="dlg-body" id="viewBody"></div>
   <div class="dlg-foot">
     <div class="right">
       <button class="btn" type="button" data-close>닫기</button>
-      <button class="btn btn-primary" type="button" id="viewEditBtn">고치기</button>
+      <button class="btn btn-dark" type="button" id="viewEditBtn">고치기</button>
     </div>
   </div>
 </dialog>
 
 <!-- 설정 · 백업 -->
 <dialog id="setDlg" aria-labelledby="setTitle">
-  <form id="setForm" method="dialog">
+  <form id="setForm">
     <div class="dlg-head">
       <h2 id="setTitle">설정 · 백업</h2>
-      <button class="btn btn-ghost" type="button" data-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="btn btn-icon" type="button" data-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="dlg-body">
       <div class="form-grid">
@@ -353,11 +545,10 @@ dialog::backdrop { background: rgb(31 42 55 / .45); }
           <input id="s-goal" type="number" min="1" max="365" inputmode="numeric">
         </div>
       </div>
-      <hr style="border:0;border-top:1px solid var(--color-border);margin:var(--space-6) 0">
-      <div class="field">
-        <span class="label">백업 · 옮기기</span>
-        <span class="hint">파일로 저장해 두면 다른 기기나 브라우저에서 불러올 수 있어요.</span>
-        <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-2)">
+      <div class="block" style="margin-top:var(--space-8)">
+        <h3>백업 · 옮기기 · 인쇄</h3>
+        <p class="faint" style="font-size:.82rem">파일로 저장해 두면 다른 기기나 브라우저에서 불러올 수 있어요.</p>
+        <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3)">
           <button class="btn" type="button" id="exportBtn">파일로 저장</button>
           <button class="btn" type="button" id="importBtn">파일 불러오기</button>
           <button class="btn" type="button" id="printBtn">독서 목록 인쇄</button>
@@ -368,7 +559,7 @@ dialog::backdrop { background: rgb(31 42 55 / .45); }
     <div class="dlg-foot">
       <div class="right">
         <button class="btn" type="button" data-close>취소</button>
-        <button class="btn btn-primary" type="submit">저장</button>
+        <button class="btn btn-dark" type="submit">저장</button>
       </div>
     </div>
   </form>
@@ -377,25 +568,25 @@ dialog::backdrop { background: rgb(31 42 55 / .45); }
 <script>
 /* ============ 3) 설정값 (여기만 바꿔도 대부분 맞춤 가능) ============ */
 const CONFIG = {
-  schoolName: "○○중학교 독서 기록",     // 화면 맨 위 작은 글씨
-  defaultGoal: 20,                      // 올해 목표 권수 기본값
-  // 장르 이름과 책등 색. 추가/삭제/색 변경 자유.
+  schoolName: "○○중학교",            // 캐러셀 왼쪽 위
+  defaultGoal: 20,                    // 올해 목표 권수 기본값
+  // 장르: color = 책등·자동 표지 색(진하게), tint/ink = 표의 태그 배경/글자색(연하게)
   genres: [
-    { id: "novel",   name: "소설",       color: "#3c6e8f" },
-    { id: "essay",   name: "에세이",     color: "#b5654a" },
-    { id: "poem",    name: "시",         color: "#8a5a9c" },
-    { id: "science", name: "과학",       color: "#2f7a6b" },
-    { id: "history", name: "역사·사회",  color: "#8c6d2f" },
-    { id: "person",  name: "인물",       color: "#5f6f3a" },
-    { id: "comic",   name: "만화",       color: "#c2593a" },
-    { id: "etc",     name: "기타",       color: "#6b7280" },
+    { id: "novel",   name: "소설",      color: "#2f4f75", tint: "#d3e5ef", ink: "#183347" },
+    { id: "essay",   name: "에세이",    color: "#b4562f", tint: "#fadec9", ink: "#5c3b23" },
+    { id: "poem",    name: "시",        color: "#6d4b8c", tint: "#e8deee", ink: "#412454" },
+    { id: "science", name: "과학",      color: "#2c6b55", tint: "#dbeddb", ink: "#1c3829" },
+    { id: "history", name: "역사·사회", color: "#7a5636", tint: "#eee0da", ink: "#442a1e" },
+    { id: "person",  name: "인물",      color: "#a07a12", tint: "#fdecc8", ink: "#402c1b" },
+    { id: "comic",   name: "만화",      color: "#b03a62", tint: "#f5e0e9", ink: "#4c2337" },
+    { id: "etc",     name: "기타",      color: "#55524d", tint: "#e3e2e0", ink: "#32302c" },
   ],
   statuses: [
     { id: "done",    name: "다 읽음" },
     { id: "reading", name: "읽는 중" },
     { id: "wish",    name: "읽고 싶음" },
   ],
-  booksPerRow: 14,                      // 책장 한 칸에 꽂히는 최대 권수
+  coverMaxWidth: 260,                 // 올린 표지 사진을 줄이는 너비(px). 저장 공간 절약용
 };
 const STORAGE_KEY = "reading-shelf-v1";
 
@@ -403,26 +594,29 @@ const STORAGE_KEY = "reading-shelf-v1";
 /*
   책 데이터 구조 (한 권):
   {
-    id: "문자열",          title: "책 제목",       author: "지은이",
-    genre: "novel",        status: "done|reading|wish",
-    pages: 240,            startDate: "2026-03-02", endDate: "2026-03-10",
-    rating: 0~5,           oneLine: "한 줄 평",     quote: "마음에 남은 문장",
-    thoughts: "생각과 느낌", createdAt: 1700000000000
+    id, title, author, genre: "novel", status: "done|reading|wish",
+    pages: 240, currentPage: 120, startDate: "2026-03-02", endDate: "2026-03-10",
+    rating: 0~5, oneLine, quote, thoughts,
+    cover: "data:image/jpeg;base64,..." (없으면 자동 표지), createdAt, demo: true(예시 책)
   }
 */
-const ICON_PLUS = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-const ICON_STAR = '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17.1l-5.7 3.1 1.2-6.3-4.7-4.4 6.4-.8z"/></svg>';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const genreOf = (id) => CONFIG.genres.find((g) => g.id === id) || CONFIG.genres[CONFIG.genres.length - 1];
 const statusName = (id) => (CONFIG.statuses.find((s) => s.id === id) || {}).name || "";
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; // 한국 시간 기준 날짜
+const todayStr = () => ymd(new Date());
+const dotDate = (s) => (s ? s.replaceAll("-", "/") : "");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ICON_STAR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17.1l-5.7 3.1 1.2-6.3-4.7-4.4 6.4-.8z"/></svg>';
 
 let state = { profile: { name: "", klass: "", goal: CONFIG.defaultGoal }, books: [] };
 let storageOk = true;
-let filter = "all";
-let query = "";
-let editingId = null;
+let ui = { year: "all", sel: 0, listFilter: "all", query: "", calMonth: new Date(), nowIdx: 0, quoteIdx: 0 };
+let editing = { id: null, cover: "", rating: 0 };
 let viewingId = null;
+const TRACK = document.getElementById("cTrack");
 
 /* ---- 저장 / 불러오기 ---- */
 function load() {
@@ -433,9 +627,7 @@ function load() {
       state.profile = { ...state.profile, ...(data.profile || {}) };
       state.books = Array.isArray(data.books) ? data.books : [];
     }
-  } catch (e) {
-    storageOk = false;
-  }
+  } catch (e) { storageOk = false; }
 }
 function save() {
   try {
@@ -444,11 +636,13 @@ function save() {
     return true;
   } catch (e) {
     storageOk = false;
-    showBanner("error", "기록을 저장하지 못했어요. 브라우저가 저장을 막고 있을 수 있어요(시크릿 창 등). 창을 닫기 전에 <b>설정 · 백업 → 파일로 저장</b>을 눌러 주세요.");
+    const full = e && (e.name === "QuotaExceededError" || e.code === 22);
+    showBanner("error", full
+      ? "저장 공간이 가득 찼어요. 표지 사진 몇 장을 지우거나, <b>··· → 파일로 저장</b>으로 백업한 뒤 정리해 주세요. 방금 바꾼 내용은 저장되지 않았어요."
+      : "기록을 저장하지 못했어요. 시크릿 창이면 일반 창으로 열어 주세요. 창을 닫기 전에 <b>··· → 파일로 저장</b>을 눌러 두세요.");
     return false;
   }
 }
-
 let bannerTimer;
 function showBanner(kind, html, autoHide) {
   const b = $("#banner");
@@ -459,116 +653,235 @@ function showBanner(kind, html, autoHide) {
   if (autoHide) bannerTimer = setTimeout(() => (b.hidden = true), 3200);
 }
 
+/* ---- 표지: 사진이 있으면 사진, 없으면 장르 색 + 제목으로 자동 생성 ---- */
+function coverHTML(b) {
+  const g = genreOf(b.genre);
+  if (b.cover) return `<div class="cover"><img src="${esc(b.cover)}" alt=""></div>`;
+  return `<div class="cover gen" style="--c:${g.color}"><span class="ct">${esc(b.title || "제목")}</span><span class="ca">${esc(b.author || "")}</span></div>`;
+}
+
 /* ---- 그리기 ---- */
 function render() {
-  $("#schoolName").textContent = CONFIG.schoolName + (state.profile.klass ? " · " + state.profile.klass : "");
-  $("#ownerName").textContent = state.profile.name || "나";
-  document.title = (state.profile.name || "나") + "의 독서 책장";
-  renderStats();
-  renderTabs();
-  renderShelf();
-  renderLegend();
+  const name = state.profile.name;
+  $("#pageTitle").textContent = name ? `${name}의 book shelf!` : "book shelf!";
+  $("#pageWho").textContent = [CONFIG.schoolName, state.profile.klass].filter(Boolean).join(" · ");
+  $("#cSchool").textContent = `${CONFIG.schoolName} / 책장`;
+  $("#cOwner").textContent = name ? name : "나의";
+  document.title = name ? `${name}의 book shelf!` : "book shelf!";
+  const has = state.books.length > 0;
+  $("#dash").hidden = !has;
+  $("#listSec").hidden = !has;
+  renderEmpty();
+  renderCarousel();
+  if (has) { renderQuote(); renderNow(); renderWish(); renderYear(); renderCal(); renderList(); }
   renderPrint();
+  $("#footCount").textContent = has ? `총 ${state.books.length}권` : "";
+  const demo = state.books.some((b) => b.demo);
+  if (demo && $("#banner").hidden) showBanner("info", `<span>지금 보이는 책은 <b>예시</b>예요. 둘러본 뒤 지우고 내 책을 꽂아 보세요.</span><button type="button" id="clearDemo">예시 책 모두 지우기</button>`);
 }
 
-function renderStats() {
-  const year = new Date().getFullYear();
-  const done = state.books.filter((b) => b.status === "done");
-  const doneThisYear = done.filter((b) => (b.endDate || "").startsWith(String(year)));
-  const pages = done.reduce((sum, b) => sum + (Number(b.pages) || 0), 0);
-  const reading = state.books.filter((b) => b.status === "reading").length;
-  const goal = Number(state.profile.goal) || CONFIG.defaultGoal;
-  const pct = Math.min(100, Math.round((doneThisYear.length / goal) * 100));
-
-  const counts = {};
-  done.forEach((b) => (counts[b.genre] = (counts[b.genre] || 0) + 1));
-  const topId = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-
-  $("#stats").innerHTML = `
-    <div class="stat"><div class="label">${year}년 목표 ${goal}권</div>
-      <div class="value">${doneThisYear.length}<small>권 · ${pct}%</small></div>
-      <div class="goal-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="목표 달성률"><span style="width:${pct}%"></span></div></div>
-    <div class="stat"><div class="label">지금까지 다 읽은 책</div><div class="value">${done.length}<small>권</small></div></div>
-    <div class="stat"><div class="label">넘긴 쪽수</div><div class="value">${pages.toLocaleString()}<small>쪽</small></div></div>
-    <div class="stat"><div class="label">읽는 중</div><div class="value">${reading}<small>권</small></div></div>
-    <div class="stat"><div class="label">가장 많이 읽은 장르</div><div class="value" style="font-family:var(--font-heading);font-size:1.35rem;padding-top:4px">${topId ? esc(genreOf(topId).name) : '<span class="faint">아직 없음</span>'}</div></div>`;
+function renderEmpty() {
+  const box = $("#emptyHero");
+  if (state.books.length) { box.innerHTML = ""; return; }
+  box.innerHTML = !storageOk
+    ? `<div class="empty-hero"><h2>기록을 불러오지 못했어요</h2><p>브라우저가 저장소를 막고 있을 수 있어요. 시크릿 창이라면 일반 창으로 다시 열어 주세요.<br>백업 파일이 있다면 불러올 수 있어요.</p><div class="row"><button class="btn" type="button" data-open-settings>백업 파일 불러오기</button></div></div>`
+    : `<div class="empty-hero"><h2>책장이 아직 비어 있어요</h2><p>요즘 읽고 있는 책부터 한 권 꽂아 볼까요?</p><div class="row"><button class="btn btn-dark" type="button" data-add>첫 책 꽂기</button><button class="btn" type="button" id="loadDemo">예시 책으로 둘러보기</button></div></div>`;
 }
 
-function renderTabs() {
-  const items = [{ id: "all", name: "전체" }, ...CONFIG.statuses];
-  $("#tabs").innerHTML = items.map((s) => {
-    const n = s.id === "all" ? state.books.length : state.books.filter((b) => b.status === s.id).length;
-    return `<button class="tab" role="tab" type="button" data-filter="${s.id}" aria-selected="${filter === s.id}">${esc(s.name)}<span class="n">${n}</span></button>`;
-  }).join("");
-}
-
-function visibleBooks() {
-  const q = query.trim().toLowerCase();
+/* ① 캐러셀 */
+function carouselBooks() {
   return state.books
-    .filter((b) => filter === "all" || b.status === filter)
-    .filter((b) => !q || (b.title + " " + (b.author || "")).toLowerCase().includes(q))
-    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    .filter((b) => ui.year === "all" || (b.endDate || b.startDate || "").startsWith(ui.year))
+    .sort((a, b) => (a.endDate || a.startDate || "9999").localeCompare(b.endDate || b.startDate || "9999") || (a.createdAt || 0) - (b.createdAt || 0));
 }
+function renderCarousel() {
+  const years = [...new Set(state.books.map((b) => (b.endDate || b.startDate || "").slice(0, 4)).filter(Boolean))].sort();
+  if (ui.year !== "all" && !years.includes(ui.year)) ui.year = "all";
+  $("#cTabs").innerHTML = [["all", "ALL / 전체"], ...years.map((y) => [y, y])]
+    .map(([v, t]) => `<button class="c-tab" type="button" data-year="${v}" aria-pressed="${ui.year === v}">${t}</button>`).join("");
+  $("#cSince").textContent = years.length ? `READING ${years[0]}${years.length > 1 ? "–" + years[years.length - 1] : ""}` : "READING LOG";
 
-// 쪽수로 책 두께, 제목으로 높이를 살짝 다르게 (같은 책은 늘 같은 모양)
-function spineSize(b) {
-  const p = Number(b.pages) || 200;
-  const w = Math.max(30, Math.min(64, 26 + p / 14));
-  let h = 0;
-  for (const ch of b.title) h = (h * 31 + ch.charCodeAt(0)) % 997;
-  return { w: Math.round(w), h: 150 + (h % 36) };
-}
-
-function renderShelf() {
-  const shelf = $("#shelf");
-  if (!storageOk && state.books.length === 0) {
-    shelf.innerHTML = `<div class="empty"><h2>기록을 불러오지 못했어요</h2><p>브라우저가 저장소를 막고 있을 수 있어요. 시크릿 창이라면 일반 창으로 다시 열어 주세요.<br>백업 파일이 있다면 불러올 수 있어요.</p><button class="btn" type="button" data-open-settings>백업 파일 불러오기</button></div>`;
+  const books = carouselBooks();
+  const stage = $("#cStage"), track = TRACK;
+  $("#cPrev").hidden = $("#cNext").hidden = books.length < 2;
+  if (!books.length) {
+    track.innerHTML = "";
+    track.style.transform = "none";
+    stage.innerHTML = `<div class="c-empty"><div><strong>책장이 비어 있어요</strong>책을 꽂으면 여기에 책등이 하나씩 늘어나요.</div></div>`;
+    $("#cCaption").innerHTML = "";
     return;
   }
-  const books = visibleBooks();
-  if (books.length === 0) {
-    const firstTime = state.books.length === 0;
-    shelf.innerHTML = firstTime
-      ? `<div class="empty"><h2>책장이 아직 비어 있어요</h2><p>요즘 읽고 있는 책부터 한 권 꽂아 볼까요?</p><button class="btn btn-primary" type="button" data-add>${ICON_PLUS}첫 책 꽂기</button></div>`
-      : `<div class="empty"><h2>맞는 책이 없어요</h2><p>다른 탭을 고르거나 검색어를 바꿔 보세요.</p></div>`;
-    return;
-  }
-  // 화면 폭에 맞게 한 칸에 들어갈 권수 계산 (평균 책 두께 약 48px)
-  const perRow = Math.max(4, Math.min(CONFIG.booksPerRow, Math.floor((shelf.clientWidth - 16) / 48)));
-  const rows = [];
-  for (let i = 0; i < books.length; i += perRow) rows.push(books.slice(i, i + perRow));
-  shelf.innerHTML = rows.map((row) => `<div class="shelf-row">${row.map((b) => {
+  if (!stage.contains(track)) { stage.innerHTML = ""; stage.appendChild(track); }
+  ui.sel = Math.max(0, Math.min(ui.sel, books.length - 1));
+  track.innerHTML = books.map((b, i) => {
     const g = genreOf(b.genre);
-    const { w, h } = spineSize(b);
-    const cls = b.status === "reading" ? "is-reading" : b.status === "wish" ? "is-wish" : "";
-    return `<button class="book ${cls}" type="button" data-id="${esc(b.id)}" style="--spine:${g.color};--w:${w}px;--h:${h}px"
-      aria-label="${esc(b.title)}, ${esc(g.name)}, ${esc(statusName(b.status))}${b.rating ? ", 별 " + b.rating + "개" : ""}" title="${esc(b.title)}">
-      <span class="spine-title">${esc(b.title)}</span><span class="spine-mark">${b.rating ? b.rating + "★" : ""}</span></button>`;
-  }).join("")}</div>`).join("");
+    if (i === ui.sel) {
+      return `<button class="feature" type="button" data-view="${esc(b.id)}" aria-label="${esc(b.title)} 자세히 보기">
+        <span class="page p2"></span><span class="page p1"></span>
+        ${b.status === "reading" ? '<span class="tag">읽는 중</span>' : ""}${coverHTML(b).replace('class="cover', 'style="--fs:1.35rem" class="cover')}</button>`;
+    }
+    const w = Math.round(Math.max(34, Math.min(58, 26 + (Number(b.pages) || 220) / 16)));
+    const bg = b.cover ? `url('${b.cover}')` : g.color;
+    const cls = ["spine", b.cover ? "has-img" : "", b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
+    return `<button class="${cls}" type="button" data-sel="${i}" style="--w:${w}px;--spine:${esc(bg)}" aria-label="${esc(b.title)}"><span class="t">${esc(b.title)}</span><span class="y">${(b.endDate || b.startDate || "").slice(2, 4) ? "’" + (b.endDate || b.startDate).slice(2, 4) : ""}</span></button>`;
+  }).join("");
+  const b = books[ui.sel], g = genreOf(b.genre);
+  const range = [dotDate(b.startDate), dotDate(b.endDate)].filter(Boolean).join(" — ");
+  $("#cCaption").innerHTML = `<h2>${esc(b.title)}</h2><div class="sub">${esc(b.author || "지은이 미상")} / ${esc(g.name)}</div><div class="date">${esc(range || statusName(b.status))}</div>`;
+  centerCarousel();
+}
+function centerCarousel() {
+  const track = TRACK, stage = $("#cStage"), f = track.querySelector(".feature");
+  if (!f) return;
+  const x = stage.clientWidth / 2 - (f.offsetLeft + f.offsetWidth / 2);
+  track.style.transform = `translateX(${x}px)`;
+}
+function moveCarousel(d) {
+  const n = carouselBooks().length;
+  if (n < 2) return;
+  ui.sel = (ui.sel + d + n) % n;
+  renderCarousel();
 }
 
-function renderLegend() {
-  $("#legend").innerHTML = CONFIG.genres.map((g) => `<li><i style="--c:${g.color}"></i>${esc(g.name)}</li>`).join("")
-    + `<li><i style="--c:var(--color-danger)"></i>책갈피 = 읽는 중</li><li><i style="--c:#ccc;outline:1px dashed #888"></i>흐림 = 읽고 싶음</li>`;
+/* ② what i read */
+function renderQuote() {
+  const qs = state.books.filter((b) => b.quote);
+  $("#quoteNext").hidden = qs.length < 2;
+  if (!qs.length) { $("#quote").innerHTML = `<p class="none">책을 기록할 때 <b>마음에 남은 문장</b>을 적으면 여기에 나타나요.</p>`; return; }
+  const b = qs[ui.quoteIdx % qs.length];
+  $("#quote").innerHTML = `<blockquote>${esc(b.quote)}</blockquote><div class="src">${esc(b.title)}${b.author ? " · " + esc(b.author) : ""}</div>`;
+}
+function renderNow() {
+  const list = state.books.filter((b) => b.status === "reading");
+  if (!list.length) { $("#now").innerHTML = `<p class="muted-note">지금 읽는 책이 없어요.</p>`; return; }
+  ui.nowIdx = ui.nowIdx % list.length;
+  const b = list[ui.nowIdx];
+  const total = Number(b.pages) || 0, cur = Math.min(Number(b.currentPage) || 0, total || Infinity);
+  const pct = total ? Math.round((cur / total) * 100) : null;
+  $("#now").innerHTML = `<div class="dot" aria-hidden="true"></div>
+    <button class="cover-btn" type="button" data-view="${esc(b.id)}" aria-label="${esc(b.title)} 자세히 보기">${coverHTML(b)}</button>
+    ${list.length > 1 ? `<div class="nav"><button type="button" data-now="-1" aria-label="이전 읽는 책">‹</button><button type="button" data-now="1" aria-label="다음 읽는 책">›</button></div>` : ""}
+    <div class="ttl">${esc(b.title)}</div><div class="au">${esc(b.author || "")}</div>
+    <div class="prog">${pct === null
+      ? `<span>쪽수를 적으면 진행률이 보여요</span>`
+      : `<span>${cur} / ${total}p</span><span class="bar"><span style="width:${pct}%"></span></span><span>${pct}%</span>`}</div>`;
+}
+function renderWish() {
+  const list = state.books.filter((b) => b.status === "wish").slice(-6).reverse();
+  $("#wish").innerHTML = list.length
+    ? `<ul>${list.map((b) => `<li><button type="button" data-view="${esc(b.id)}"><span class="wt">${esc(b.title)}</span><span class="wa">${esc(b.author || "")}</span></button></li>`).join("")}</ul>`
+    : `<p class="muted-note">읽고 싶은 책을 <b>+</b>로 담아 두세요.</p>`;
+}
+function renderYear() {
+  const y = String(new Date().getFullYear());
+  const thisMonth = todayStr().slice(0, 7);
+  $("#wirYear").textContent = `in ${y}`;
+  const done = state.books.filter((b) => b.status === "done" && (b.endDate || "").startsWith(y));
+  const goal = Number(state.profile.goal) || CONFIG.defaultGoal;
+  const pct = Math.round((done.length / goal) * 100);
+  const pages = done.reduce((s, b) => s + (Number(b.pages) || 0), 0);
+  const byMonth = {}, byGenre = {};
+  done.forEach((b) => { const m = Number(b.endDate.slice(5, 7)); byMonth[m] = (byMonth[m] || 0) + 1; byGenre[b.genre] = (byGenre[b.genre] || 0) + 1; });
+  const topM = Object.keys(byMonth).sort((a, b) => byMonth[b] - byMonth[a])[0];
+  const topG = Object.keys(byGenre).sort((a, b) => byGenre[b] - byGenre[a])[0];
+  const monthCount = done.filter((b) => b.endDate.startsWith(thisMonth)).length;
+  const dash = '<span class="faint">—</span>';
+  $("#year").innerHTML = `
+    <div class="goal"><span class="big">${done.length}<small>/ ${goal}권</small></span><span class="pct">${pct}%</span></div>
+    <dl>
+      <div><dt>넘긴 쪽수</dt><dd>${pages ? pages.toLocaleString() + "<small>p</small>" : dash}</dd></div>
+      <div><dt>가장 많이 읽은 달</dt><dd>${topM ? topM + "월<small>" + byMonth[topM] + "권</small>" : dash}</dd></div>
+      <div><dt>이번 달</dt><dd>${monthCount}<small>권</small></dd></div>
+      <div><dt>가장 많이 읽은 장르</dt><dd>${topG ? esc(genreOf(topG).name) + "<small>" + byGenre[topG] + "권</small>" : dash}</dd></div>
+    </dl>`;
+}
+
+/* 달력: 읽은 기간은 막대, 다 읽은 날에는 표지 */
+function renderCal() {
+  const m = ui.calMonth, Y = m.getFullYear(), M = m.getMonth();
+  $("#calTitle").textContent = `${MONTHS[M]}’ ${Y}`;
+  const first = new Date(Y, M, 1);
+  const start = new Date(Y, M, 1 - ((first.getDay() + 6) % 7)); // 월요일 시작
+  const today = todayStr();
+  const periods = state.books.filter((b) => b.status !== "wish" && (b.startDate || b.endDate)).map((b) => ({
+    b, s: b.startDate || b.endDate, e: b.endDate || (b.status === "reading" ? today : b.startDate),
+  })).filter((p) => p.s <= p.e);
+
+  let html = "";
+  for (let w = 0; w < 6; w++) {
+    const days = [...Array(7)].map((_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + i));
+    if (w > 0 && days[0].getMonth() !== M) break;
+    const ds = days.map(ymd), d0 = ds[0], d6 = ds[6];
+    // 막대 줄(lane) 배치
+    const lanes = [];
+    const bars = periods.filter((p) => p.s <= d6 && p.e >= d0).sort((a, b) => a.s.localeCompare(b.s)).map((p) => {
+      const c1 = p.s < d0 ? 0 : ds.indexOf(p.s), c2 = p.e > d6 ? 6 : ds.indexOf(p.e);
+      let lane = lanes.findIndex((end) => end < c1);
+      if (lane < 0) { lane = lanes.length; lanes.push(c2); } else lanes[lane] = c2;
+      return { ...p, c1, c2, lane };
+    });
+    const nLanes = Math.min(lanes.length, 4);
+    let cells = ds.map((d, i) => `<div class="dn ${days[i].getMonth() !== M ? "out" : ""} ${d === today ? "is-today" : ""}" style="grid-column:${i + 1}"><span>${pad(days[i].getDate())}</span></div>`).join("");
+    cells += bars.filter((x) => x.lane < 4).map((x) => {
+      const g = genreOf(x.b.genre);
+      return `<button class="cbar" type="button" data-view="${esc(x.b.id)}" style="grid-column:${x.c1 + 1}/${x.c2 + 2};grid-row:${4 + x.lane};background:${g.color}" aria-label="${esc(x.b.title)} 읽은 기간" title="${esc(x.b.title)}"></button>`;
+    }).join("");
+    ds.forEach((d, i) => {
+      const fin = state.books.filter((b) => b.status === "done" && b.endDate === d);
+      if (!fin.length) return;
+      cells += `<button class="ccov" type="button" data-view="${esc(fin[0].id)}" style="grid-column:${i + 1};grid-row:${4 + Math.max(0, nLanes - 1)} / span 9" aria-label="${esc(fin[0].title)} 다 읽음 ${d}" title="${esc(fin.map((b) => b.title).join(", "))}">${coverHTML(fin[0])}${fin.length > 1 ? `<span class="more">+${fin.length - 1}</span>` : ""}</button>`;
+    });
+    html += `<div class="week">${cells}</div>`;
+  }
+  $("#cal").innerHTML = html;
+}
+
+/* 전체 목록 표 */
+function renderList() {
+  const items = [{ id: "all", name: "전체" }, ...CONFIG.statuses];
+  $("#seg").innerHTML = items.map((s) => {
+    const n = s.id === "all" ? state.books.length : state.books.filter((b) => b.status === s.id).length;
+    return `<button type="button" data-filter="${s.id}" aria-pressed="${ui.listFilter === s.id}">${esc(s.name)}<span class="n">${n}</span></button>`;
+  }).join("");
+  const q = ui.query.trim().toLowerCase();
+  const rows = state.books
+    .filter((b) => ui.listFilter === "all" || b.status === ui.listFilter)
+    .filter((b) => !q || (b.title + " " + (b.author || "")).toLowerCase().includes(q))
+    .sort((a, b) => (b.endDate || b.startDate || "").localeCompare(a.endDate || a.startDate || "") || (b.createdAt || 0) - (a.createdAt || 0));
+  $("#rows").innerHTML = rows.map((b) => {
+    const g = genreOf(b.genre);
+    return `<tr data-view="${esc(b.id)}" tabindex="0">
+      <td class="title">${esc(b.title)}</td><td>${esc(b.author)}</td>
+      <td><span class="chip" style="--t:${g.tint};--k:${g.ink}">${esc(g.name)}</span></td>
+      <td><span class="st ${b.status}">${esc(statusName(b.status))}</span></td>
+      <td>${dotDate(b.startDate)}</td><td>${dotDate(b.endDate)}</td>
+      <td class="stars">${b.rating ? "★".repeat(b.rating) : ""}</td>
+      <td class="num">${b.pages || ""}</td><td class="one">${esc(b.oneLine)}</td></tr>`;
+  }).join("");
+  $("#listFoot").innerHTML = rows.length
+    ? `<div class="list-count">개수 ${rows.length}</div>`
+    : `<div class="list-empty">맞는 책이 없어요. 다른 상태를 고르거나 검색어를 바꿔 보세요.</div>`;
 }
 
 function renderPrint() {
   const done = state.books.filter((b) => b.status === "done").sort((a, b) => (a.endDate || "").localeCompare(b.endDate || ""));
-  $("#printList").innerHTML = `<h2 style="font-family:var(--font-heading)">독서 목록 (다 읽은 책 ${done.length}권)</h2>
+  $("#printList").innerHTML = `<h2 class="h2" style="margin:var(--space-6) 0 var(--space-3)">독서 목록 · 다 읽은 책 ${done.length}권</h2>
     <table class="print-table"><thead><tr><th>#</th><th>제목</th><th>지은이</th><th>장르</th><th>다 읽은 날</th><th>별점</th><th>한 줄 평</th></tr></thead><tbody>
     ${done.map((b, i) => `<tr><td>${i + 1}</td><td>${esc(b.title)}</td><td>${esc(b.author)}</td><td>${esc(genreOf(b.genre).name)}</td><td>${esc(b.endDate)}</td><td>${b.rating ? "★".repeat(b.rating) : ""}</td><td>${esc(b.oneLine)}</td></tr>`).join("")}
     </tbody></table>`;
 }
 
-/* ---- 책 추가 / 수정 ---- */
-let currentRating = 0;
-function renderStars() {
-  $("#stars").innerHTML = [1, 2, 3, 4, 5].map((n) =>
-    `<button type="button" role="radio" aria-checked="${currentRating === n}" aria-label="별 ${n}개" class="${n <= currentRating ? "on" : ""}" data-star="${n}">${ICON_STAR}</button>`).join("");
+/* ---- 책 추가 / 고치기 ---- */
+function renderRate() {
+  $("#rate").innerHTML = [1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="${editing.rating === n}" aria-label="별 ${n}개" class="${n <= editing.rating ? "on" : ""}" data-star="${n}">${ICON_STAR}</button>`).join("");
 }
-
-function openEdit(id) {
-  editingId = id || null;
+function renderCoverPreview() {
+  const f = $("#editForm").elements;
+  $("#coverPreview").innerHTML = coverHTML({ cover: editing.cover, title: f.title.value, author: f.author.value, genre: f.genre.value });
+  $("#coverClear").hidden = !editing.cover;
+  $("#coverFileBtn").textContent = editing.cover ? "다른 사진으로" : "표지 사진 올리기";
+}
+function openEdit(id, presetStatus) {
   const b = id ? state.books.find((x) => x.id === id) : null;
   const f = $("#editForm");
   f.reset();
@@ -576,80 +889,113 @@ function openEdit(id) {
   $("#titleErr").hidden = true;
   $("#editTitle").textContent = b ? "기록 고치기" : "책 꽂기";
   $("#deleteBtn").hidden = !b;
-  const today = new Date().toISOString().slice(0, 10);
-  const d = b || { status: "reading", genre: CONFIG.genres[0].id, startDate: today };
-  ["title", "author", "genre", "status", "pages", "startDate", "endDate", "oneLine", "quote", "thoughts"].forEach((k) => {
+  const status = presetStatus || "reading";
+  const d = b || { status, genre: CONFIG.genres[0].id, startDate: status === "wish" ? "" : todayStr() };
+  ["title", "author", "genre", "status", "pages", "currentPage", "startDate", "endDate", "oneLine", "quote", "thoughts"].forEach((k) => {
     if (f.elements[k]) f.elements[k].value = d[k] ?? "";
   });
-  currentRating = d.rating || 0;
-  renderStars();
+  editing = { id: b ? b.id : null, cover: (b && b.cover) || "", rating: (b && b.rating) || 0 };
+  renderRate();
+  renderCoverPreview();
   $("#editDlg").showModal();
   $("#f-title").focus();
 }
+["title", "author", "genre"].forEach((k) => $("#editForm").elements[k].addEventListener("input", renderCoverPreview));
+
+// 표지 사진: 작게 줄여서 저장 (저장 공간 절약)
+$("#coverFileBtn").addEventListener("click", () => $("#coverFile").click());
+$("#coverClear").addEventListener("click", () => { editing.cover = ""; renderCoverPreview(); });
+$("#coverFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    const scale = Math.min(1, CONFIG.coverMaxWidth / img.width);
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    editing.cover = c.toDataURL("image/jpeg", 0.8);
+    URL.revokeObjectURL(url);
+    renderCoverPreview();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert("이 파일은 사진으로 열 수 없어요. JPG나 PNG 사진을 골라 주세요."); };
+  img.src = url;
+});
 
 $("#editForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const f = e.target;
-  const title = f.elements.title.value.trim();
+  const f = e.target.elements;
+  const title = f.title.value.trim();
   if (!title) {
     $("#f-title").setAttribute("aria-invalid", "true");
     $("#titleErr").hidden = false;
     $("#f-title").focus();
     return;
   }
+  const num = (v) => (v === "" ? "" : Math.max(0, Number(v)));
   const data = {
-    title,
-    author: f.elements.author.value.trim(),
-    genre: f.elements.genre.value,
-    status: f.elements.status.value,
-    pages: f.elements.pages.value ? Number(f.elements.pages.value) : "",
-    startDate: f.elements.startDate.value,
-    endDate: f.elements.endDate.value,
-    rating: currentRating,
-    oneLine: f.elements.oneLine.value.trim(),
-    quote: f.elements.quote.value.trim(),
-    thoughts: f.elements.thoughts.value.trim(),
+    title, author: f.author.value.trim(), genre: f.genre.value, status: f.status.value,
+    pages: num(f.pages.value), currentPage: num(f.currentPage.value),
+    startDate: f.startDate.value, endDate: f.endDate.value, rating: editing.rating,
+    oneLine: f.oneLine.value.trim(), quote: f.quote.value.trim(), thoughts: f.thoughts.value.trim(),
+    cover: editing.cover,
   };
-  // '다 읽음'인데 다 읽은 날이 비어 있으면 오늘로 채움
-  if (data.status === "done" && !data.endDate) data.endDate = new Date().toISOString().slice(0, 10);
+  if (data.status === "done" && !data.endDate) data.endDate = todayStr(); // '다 읽음'인데 날짜가 없으면 오늘
+  if (data.status === "done" && data.pages) data.currentPage = data.pages;
 
-  if (editingId) {
-    const i = state.books.findIndex((x) => x.id === editingId);
+  const before = JSON.stringify(state.books);
+  if (editing.id) {
+    const i = state.books.findIndex((x) => x.id === editing.id);
     state.books[i] = { ...state.books[i], ...data };
   } else {
     state.books.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), createdAt: Date.now(), ...data });
   }
+  if (!save()) { state.books = JSON.parse(before); return; } // 저장 실패 시 화면도 되돌림 (거짓 표시 방지)
   $("#editDlg").close();
-  if (save()) showBanner("ok", `「${esc(title)}」 기록을 저장했어요.`, true);
+  showBanner("ok", `「${esc(title)}」 기록을 저장했어요.`, true);
+  // 방금 저장한 책을 캐러셀 가운데로
+  const id = editing.id || state.books[state.books.length - 1].id;
+  ui.year = "all";
+  ui.sel = carouselBooks().findIndex((b) => b.id === id);
+  if (data.endDate || data.startDate) { const d = new Date((data.endDate || data.startDate) + "T00:00"); ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); }
   render();
 });
 
 $("#deleteBtn").addEventListener("click", () => {
-  const b = state.books.find((x) => x.id === editingId);
+  const b = state.books.find((x) => x.id === editing.id);
   if (!b || !confirm(`「${b.title}」을(를) 책장에서 뺄까요? 기록도 함께 지워져요.`)) return;
-  state.books = state.books.filter((x) => x.id !== editingId);
+  const before = state.books;
+  state.books = state.books.filter((x) => x.id !== editing.id);
+  if (!save()) { state.books = before; return; }
   $("#editDlg").close();
-  if (save()) showBanner("ok", "책장에서 뺐어요.", true);
+  showBanner("ok", "책장에서 뺐어요.", true);
   render();
 });
 
-/* ---- 상세 보기 ---- */
+/* ---- 책 보기 ---- */
 function openView(id) {
   const b = state.books.find((x) => x.id === id);
   if (!b) return;
   viewingId = id;
   const g = genreOf(b.genre);
   $("#viewTitle").textContent = b.title;
-  const dates = [b.startDate, b.endDate].filter(Boolean).join(" ~ ");
-  const block = (label, val, cls = "") => val ? `<div class="detail-block"><h3>${label}</h3><p class="${cls}">${esc(val)}</p></div>` : "";
-  const hasWriting = b.oneLine || b.quote || b.thoughts;
+  const range = [dotDate(b.startDate), dotDate(b.endDate)].filter(Boolean).join(" — ");
+  const block = (label, val, cls = "") => (val ? `<div class="block ${cls}"><h3>${label}</h3><p>${esc(val)}</p></div>` : "");
+  const prog = b.status === "reading" && b.pages ? `${b.currentPage || 0} / ${b.pages}쪽 읽는 중` : b.pages ? `${b.pages}쪽` : "";
   $("#viewBody").innerHTML = `
-    <p class="detail-meta">${esc(b.author || "지은이 미상")}${b.pages ? " · " + b.pages + "쪽" : ""}${dates ? " · " + esc(dates) : ""}</p>
-    <div class="chips"><span class="chip genre" style="--c:${g.color}">${esc(g.name)}</span><span class="chip">${esc(statusName(b.status))}</span>${b.rating ? `<span class="chip" style="color:var(--color-star)">${"★".repeat(b.rating)}</span>` : ""}</div>
-    ${block("한 줄 평", b.oneLine)}
-    ${block("마음에 남은 문장", b.quote, "quote")}
-    ${block("생각과 느낌", b.thoughts)}
-    ${hasWriting ? "" : `<p class="faint">아직 적은 감상이 없어요. <b>고치기</b>를 눌러 한 줄이라도 남겨 보세요.</p>`}`;
+    <div class="view-top">${coverHTML(b)}
+      <div class="view-meta">
+        <div class="chips"><span class="chip" style="--t:${g.tint};--k:${g.ink}">${esc(g.name)}</span><span class="st ${b.status}">${esc(statusName(b.status))}</span></div>
+        <div>${esc(b.author || "지은이 미상")}</div>
+        ${prog ? `<div>${esc(prog)}</div>` : ""}${range ? `<div>${esc(range)}</div>` : ""}
+        ${b.rating ? `<div class="stars" aria-label="별 ${b.rating}개">${"★".repeat(b.rating)}</div>` : ""}
+      </div>
+    </div>
+    ${block("한 줄 평", b.oneLine)}${block("마음에 남은 문장", b.quote, "q")}${block("생각과 느낌", b.thoughts)}
+    ${b.oneLine || b.quote || b.thoughts ? "" : `<p class="faint">아직 적은 감상이 없어요. <b>고치기</b>를 눌러 한 줄이라도 남겨 보세요.</p>`}`;
   $("#viewDlg").showModal();
 }
 $("#viewEditBtn").addEventListener("click", () => { $("#viewDlg").close(); openEdit(viewingId); });
@@ -670,13 +1016,11 @@ $("#setForm").addEventListener("submit", (e) => {
   if (save()) showBanner("ok", "설정을 저장했어요.", true);
   render();
 });
-
 $("#exportBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({ app: "reading-shelf", version: 1, exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "reading-shelf", version: 2, exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
-  const who = state.profile.name ? state.profile.name + "_" : "";
   a.href = URL.createObjectURL(blob);
-  a.download = `${who}독서책장_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `${state.profile.name ? state.profile.name + "_" : ""}독서책장_${todayStr()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
@@ -689,41 +1033,83 @@ $("#importFile").addEventListener("change", async (e) => {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.books)) throw new Error("형식");
     if (state.books.length && !confirm(`지금 책장(${state.books.length}권)을 파일 속 책장(${data.books.length}권)으로 바꿀까요?`)) return;
+    const before = JSON.stringify(state);
     state.books = data.books;
     state.profile = { ...state.profile, ...(data.profile || {}) };
+    if (!save()) { state = JSON.parse(before); return; }
     $("#setDlg").close();
-    if (save()) showBanner("ok", `책 ${data.books.length}권을 불러왔어요.`, true);
-    render();
+    showBanner("ok", `책 ${data.books.length}권을 불러왔어요.`, true);
+    ui.sel = 0; render();
   } catch (err) {
     showBanner("error", "이 파일은 독서 책장 백업 파일이 아니거나 손상됐어요. <b>파일로 저장</b>으로 만든 .json 파일을 골라 주세요.");
   }
 });
 $("#printBtn").addEventListener("click", () => { $("#setDlg").close(); window.print(); });
 
-/* ---- 이벤트 연결 ---- */
-$("#addBtn").addEventListener("click", () => openEdit());
-$("#settingsBtn").addEventListener("click", openSettings);
-$("#search").addEventListener("input", (e) => { query = e.target.value; renderShelf(); });
-document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-id],[data-filter],[data-close],[data-add],[data-open-settings],[data-star]");
-  if (!t) return;
-  if (t.dataset.id) openView(t.dataset.id);
-  else if (t.dataset.filter) { filter = t.dataset.filter; renderTabs(); renderShelf(); }
-  else if (t.hasAttribute("data-close")) t.closest("dialog").close();
-  else if (t.hasAttribute("data-add")) openEdit();
-  else if (t.hasAttribute("data-open-settings")) openSettings();
-  else if (t.dataset.star) { const n = Number(t.dataset.star); currentRating = currentRating === n ? 0 : n; renderStars(); }
-});
-// 모달 바깥(어두운 부분) 클릭 시 닫기
-document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+/* ---- 예시 책 ---- */
+function demoBooks() {
+  const t = new Date(), Y = t.getFullYear(), M = t.getMonth();
+  const d = (mo, day) => ymd(new Date(Y, M + mo, day));
+  const raw = [
+    ["아몬드", "손원평", "novel", "done", 264, d(-1, 3), d(-1, 9), 5, "감정을 배우는 일은 결국 사람을 배우는 일.", "누구도 그렇게 말해 주지 않았다. 괜찮다고."],
+    ["어린 왕자", "생텍쥐페리", "novel", "done", 128, d(-1, 12), d(-1, 14), 4, "어른이 된 나에게 다시 읽힌 동화.", "가장 중요한 것은 눈에 보이지 않아."],
+    ["난중일기", "이순신", "history", "done", 312, d(-1, 15), d(-1, 27), 4, "일기 속 장군은 생각보다 자주 아팠다.", ""],
+    ["수학이 필요한 순간", "김민형", "science", "done", 304, d(0, 1), d(0, 6), 4, "수학은 생각하는 방법이었다.", ""],
+    ["시인 동주", "안소영", "person", "done", 320, d(0, 4), d(0, 11), 5, "부끄러움을 아는 사람의 용기.", "한 점 부끄럼이 없기를."],
+    ["코스모스", "칼 세이건", "science", "reading", 719, d(0, 9), "", 0, "", ""],
+    ["긴긴밤", "루리", "novel", "reading", 144, d(0, 14), "", 0, "", ""],
+    ["페인트", "이희영", "novel", "wish", 200, "", "", 0, "", ""],
+    ["이토록 평범한 미래", "김연수", "novel", "wish", 280, "", "", 0, "", ""],
+  ];
+  return raw.map(([title, author, genre, status, pages, startDate, endDate, rating, oneLine, quote], i) => ({
+    id: "demo" + i, demo: true, createdAt: Date.now() + i, title, author, genre, status, pages,
+    currentPage: status === "reading" ? Math.round(pages * (i % 2 ? .62 : .35)) : status === "done" ? pages : "",
+    startDate: startDate > todayStr() ? todayStr() : startDate, endDate: endDate > todayStr() ? todayStr() : endDate,
+    rating, oneLine, quote, thoughts: "", cover: "",
+  }));
+}
 
+/* ---- 이벤트 연결 ---- */
+$("#settingsBtn").addEventListener("click", openSettings);
+$("#search").addEventListener("input", (e) => { ui.query = e.target.value; renderList(); });
+$("#cPrev").addEventListener("click", () => moveCarousel(-1));
+$("#cNext").addEventListener("click", () => moveCarousel(1));
+$("#carousel").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") moveCarousel(-1); if (e.key === "ArrowRight") moveCarousel(1); });
+$("#calPrev").addEventListener("click", () => { ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() - 1, 1); renderCal(); });
+$("#calNext").addEventListener("click", () => { ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() + 1, 1); renderCal(); });
+$("#calToday").addEventListener("click", () => { ui.calMonth = new Date(); renderCal(); });
+$("#quoteNext").addEventListener("click", () => { ui.quoteIdx++; renderQuote(); });
+$("#rows").addEventListener("keydown", (e) => { const tr = e.target.closest("tr[data-view]"); if (tr && e.key === "Enter") openView(tr.dataset.view); });
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-view],[data-sel],[data-year],[data-filter],[data-close],[data-add],[data-open-settings],[data-star],[data-now],#loadDemo,#clearDemo");
+  if (!t) return;
+  const ds = t.dataset;
+  if (ds.view) openView(ds.view);
+  else if (ds.sel) { ui.sel = Number(ds.sel); renderCarousel(); }
+  else if (ds.year) { ui.year = ds.year; ui.sel = 0; renderCarousel(); }
+  else if (ds.filter) { ui.listFilter = ds.filter; renderList(); }
+  else if (t.hasAttribute("data-close")) t.closest("dialog").close();
+  else if (t.hasAttribute("data-add")) openEdit(null, ds.add || undefined);
+  else if (t.hasAttribute("data-open-settings")) openSettings();
+  else if (ds.star) { const n = Number(ds.star); editing.rating = editing.rating === n ? 0 : n; renderRate(); }
+  else if (ds.now) { const n = state.books.filter((b) => b.status === "reading").length; ui.nowIdx = (ui.nowIdx + Number(ds.now) + n) % n; renderNow(); }
+  else if (t.id === "loadDemo") { state.books = demoBooks(); if (save()) { ui.sel = 3; render(); } }
+  else if (t.id === "clearDemo") {
+    const before = state.books;
+    state.books = state.books.filter((b) => !b.demo);
+    if (!save()) { state.books = before; return; }
+    $("#banner").hidden = true; ui.sel = 0; render();
+  }
+});
+document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 let resizeTimer;
-window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderShelf, 150); });
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(centerCarousel, 120); });
 
 /* ---- 시작 ---- */
 $("#f-genre").innerHTML = CONFIG.genres.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
 $("#f-status").innerHTML = CONFIG.statuses.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
 load();
+ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth(), 1);
 if (!storageOk) showBanner("warn", "이 브라우저에서는 기록이 저장되지 않을 수 있어요. 일반 창(시크릿 창 아님)에서 열어 주세요.");
 render();
 </script>

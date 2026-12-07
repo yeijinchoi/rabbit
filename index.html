@@ -459,13 +459,15 @@ dialog::backdrop { background: rgb(29 27 24 / .5); }
 /* 학번으로 들어가기 */
 #loginDlg { width: min(400px, calc(100vw - 24px)); }
 #loginDlg::backdrop { background: rgb(246 244 240 / .72); backdrop-filter: blur(6px); }
-.login { padding: var(--space-8) var(--space-6) var(--space-6); display: grid; gap: var(--space-4); }
+.login { padding: var(--space-8) var(--space-6) var(--space-6); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }   /* 칸이 상자보다 넓어지지 않게 */
 .login h2 { margin: 0; font-family: var(--font-display); font-size: 1.35rem; letter-spacing: -.03em; }
 .login .sub { margin: -8px 0 0; font-size: .84rem; color: var(--color-text-2); line-height: 1.55; }
 .login .msg { margin: 0; min-height: 1.3em; font-size: .82rem; color: var(--color-danger); }
 .login .msg.info { color: var(--color-text-2); }
 .login .btn { width: 100%; justify-content: center; min-height: 46px; }
 .login .demo-note { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-accent-tint); font-size: .82rem; line-height: 1.55; color: var(--color-text); }
+.login .keep { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; margin: -6px 0; font-size: .86rem; color: var(--color-text-2); cursor: pointer; }
+.login .keep input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-text); }
 .login .fine { margin: 0; font-size: .74rem; color: var(--color-muted); line-height: 1.5; }
 .key-lock { display: flex; gap: var(--space-3); align-items: flex-start; font-size: .84rem; color: var(--color-text-2); line-height: 1.55; }
 .key-lock svg { flex: none; margin-top: 2px; }
@@ -809,9 +811,10 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
       <label for="l-pin">비밀번호</label>
       <input id="l-pin" type="password" autocomplete="current-password" maxlength="30" placeholder="4자리 이상">
     </div>
+    <label class="keep"><input type="checkbox" id="l-keep" checked> 이 기기에서 로그인 유지</label>
     <p class="msg" id="loginMsg" role="alert"></p>
     <button class="btn btn-ink" type="submit" id="loginBtn">들어가기</button>
-    <p class="fine">처음 들어오면 지금 적은 비밀번호가 내 비밀번호가 돼요. 잊어버리면 선생님께 초기화를 부탁하세요. 함께 쓰는 컴퓨터에서는 다 쓰고 <b>설정 → 나가기</b>를 눌러 주세요.</p>
+    <p class="fine">처음 들어오면 지금 적은 비밀번호가 내 비밀번호가 돼요. 잊어버리면 선생님께 초기화를 부탁하세요. 함께 쓰는 컴퓨터에서는 <b>로그인 유지</b>를 끄거나, 다 쓰고 <b>설정 → 나가기</b>를 눌러 주세요.</p>
   </form>
 </dialog>
 
@@ -886,7 +889,7 @@ function callNo(b) {
 }
 
 /* ---- 구글 시트 저장소 (CONFIG.sheetUrl 이 있을 때만) ----
-   들어가기: 학번 + 비밀번호 → 시트가 '입장 열쇠(token)'를 줌. 열쇠는 이 창(sessionStorage)에만 두고, 창을 닫으면 사라져요.
+   들어가기: 학번 + 비밀번호 → 시트가 '입장 열쇠(token)'를 줌. '로그인 유지'를 켜면 열쇠를 이 기기(localStorage)에 두어 다시 열어도 자동으로 들어가요(열쇠 유효 시간은 Code.gs TOKEN_HOURS). 끄면 이 창(sessionStorage)에만 두고 창을 닫으면 사라져요.
    저장: 바뀔 때마다 1초 기다렸다 책장 전체를 시트로 보냄. 실패하면 알려 주고 다시 시도할 수 있어요. */
 if (CONFIG.sheetUrl) $("#footNote").innerHTML = "기록은 학번으로 구글 시트에 저장돼요. 다른 기기에서도 같은 학번으로 들어오면 이어서 쓸 수 있어요.";   // 시트 모드 안내
 const cloud = { on: !!CONFIG.sheetUrl, id: "", token: "", savedAt: "", timer: 0, busy: false, dirty: false, again: false, failed: false };
@@ -987,7 +990,7 @@ async function loginSubmit(e) {
     }
     const resumeEdit = cloud.id === id && cloud.dirty;        // 열쇠가 만료돼 다시 들어온 경우: 화면의 기록을 이어서 저장
     Object.assign(cloud, { id, token: res.token, savedAt: res.savedAt || "" });
-    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id, token: res.token })); } catch (err) {}
+    sesSet({ id, token: res.token }, $("#l-keep").checked);
     $("#l-pin").value = "";
     $("#loginDlg").close();
     if (resumeEdit) { pushCloud(); return; }
@@ -1008,12 +1011,11 @@ async function loginSubmit(e) {
   }
 }
 async function startCloud() {
-  let ses = null;
-  try { ses = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) {}
+  const ses = sesGet();
   if (!ses) { openLogin(); return; }
   try {
     const res = await callSheet({ action: "resume", id: ses.id, token: ses.token });
-    if (!res.ok) { cloud.id = ""; sessionStorage.removeItem(SESSION_KEY); openLogin("다시 들어와 주세요."); return; }
+    if (!res.ok) { cloud.id = ""; sesClear(); openLogin("다시 들어와 주세요."); $("#l-id").value = ses.id || ""; if (ses.id) $("#l-pin").focus(); return; }
     Object.assign(cloud, { id: ses.id, token: ses.token, savedAt: res.savedAt || "" });
     applyCloud(res.data);
     syncText();
@@ -1028,13 +1030,17 @@ async function logoutCloud() {
     if (cloud.failed && !confirm("아직 저장하지 못한 내용이 있어요. 그래도 나갈까요? (나가면 그 내용은 사라져요)")) return;
   }
   try { await callSheet({ action: "logout", id: cloud.id, token: cloud.token }); } catch (e) {}
-  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+  sesClear();
   cloud.token = ""; cloud.dirty = false;
   location.hash = ""; location.reload();
 }
 
 /* ---- 저장 / 불러오기 ---- */
 const SESSION_KEY = "reading-shelf-session";
+// 입장 열쇠 보관: 로그인 유지면 이 기기(localStorage), 아니면 이 창(sessionStorage)
+function sesGet() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; } }
+function sesSet(v, keep) { sesClear(); try { (keep ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(v)); } catch (e) {} }
+function sesClear() { try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) {} }
 let deviceData = null;   // 시트 모드에서: 예전에 이 기기에만 저장해 둔 책장 (옮기기 제안용)
 function load() {
   try {

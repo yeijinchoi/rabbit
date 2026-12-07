@@ -123,12 +123,12 @@ input, textarea { caret-color: var(--color-accent); }
 .hot .under, .hot .mv, .hot .fx { pointer-events: none; }
 .hot .under { opacity: 0; transition: opacity 120ms; }
 .hot .mv { opacity: 0; transform-box: fill-box; }
-.hot :is(.glow, .glow2, .flip, .stamp, .note, .mb) { opacity: 0; }
+.hot :is(.glow, .glow2, .flip, .stamp, .note, .mb, .pull) { opacity: 0; }
+/* 책장: 책 한 권이 빠져나옴 */
+.hot:is(:hover, :focus-visible) .pull { animation: pull 1.8s cubic-bezier(.3,.7,.3,1) infinite; }
+@keyframes pull { 0% { opacity: 0; transform: translate(-22px, -4.6px); } 10% { opacity: 1; } 40%, 70% { opacity: 1; transform: none; } 92% { opacity: 1; transform: translate(-22px, -4.6px); } 100% { opacity: 0; transform: translate(-22px, -4.6px); } }
+.pull { filter: drop-shadow(2px 3px 2px rgb(60 40 25 / .25)); }
 .hot:is(:hover, :focus-visible) .under, .hot:is(:hover, :focus-visible) .mv { opacity: 1; }
-/* 책장: 앞으로 넘어갈 듯 기우뚱 */
-.mv.tip { transform-origin: 30% 100%; }
-.hot:is(:hover, :focus-visible) .mv.tip { animation: tip 1.6s cubic-bezier(.3,.6,.3,1) infinite; }
-@keyframes tip { 0%, 100% { transform: none; } 22% { transform: rotate(4.5deg) translate(4px, -2px); } 40% { transform: rotate(-1.6deg); } 55% { transform: rotate(.8deg); } 68% { transform: none; } }
 /* 달력: 한 장 넘기기 */
 .mv.flipup { transform-origin: 50% 6%; }
 .hot:is(:hover, :focus-visible) .mv.flipup { animation: flipup 1.4s cubic-bezier(.5,0,.3,1) infinite; }
@@ -1407,7 +1407,14 @@ const ROOM_PARTS = {
 // part: 누끼 그림을 통째로 움직임 / fx: 그림 위에 얹는 작은 움직임(책장 넘김, 도장, 구슬 등)
 const page = (o, u, v) => `<g transform="matrix(${u[0]},${u[1]},${v[0]},${v[1]},${o[0]},${o[1]})"><path class="pg" d="M0 0 L1 0 L1 1 L0 1Z"/></g>`;
 const ROOM_FX = {
-  shelf: { move: "tip", under: true },
+  shelf: {
+    // 칸에서 책 한 권이 쏙 빠져나왔다 들어감 (앞면·윗면·옆면으로 그린 상자)
+    fx: `<g class="pull">` +
+        `<polygon points="210,386.7 232,391.3 232,339.3 210,334.7" fill="#8f6f60"/>` +
+        `<polygon points="196,339.0 210,334.7 232,339.3 218,343.6" fill="#f3ece2"/>` +
+        `<polygon points="218,395.6 232,391.3 232,339.3 218,343.6" fill="#b58472"/>` +
+        `<polygon points="218.0,389.4 232.0,385.1 232.0,383.0 218.0,387.3" fill="#e9d6b8"/><polygon points="218.0,353.0 232.0,348.7 232.0,346.6 218.0,350.9" fill="#e9d6b8"/></g>`,
+  },
   now: {
     fx: `<ellipse class="glow" cx="556" cy="489" rx="62" ry="22"/><ellipse class="glow2" cx="556" cy="436" rx="20" ry="5"/>` +
         `<g class="flip">${page([500, 492], [30, -3], [20, 14])}</g><g class="flip f2">${page([500, 492], [30, -3], [20, 14])}</g>`,

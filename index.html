@@ -214,6 +214,14 @@ input, textarea { caret-color: var(--color-accent); }
 .barcode { grid-column: 1 / -1; height: 20px; margin-top: 12px; display: flex; gap: 1px; }
 .barcode i { background: var(--color-text); height: 100%; }
 @media (max-width: 560px) { .stage-act .ticket { display: none; } }
+/* 휴대폰: 학교 이름 · 제목 · 설정을 한 줄에 (제목은 가운데, 작게) */
+@media (max-width: 560px) {
+  .stage-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); }
+  .brand { display: contents; }
+  .brand .lib { grid-column: 1; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .74rem; }
+  .brand h1 { grid-column: 2; font-size: 1.12rem; letter-spacing: -.035em; white-space: nowrap; text-align: center; }
+  .stage-act { grid-column: 3; justify-self: end; align-items: center; }
+}
 
 /* ---------- 2. 각 페이지 ---------- */
 .pages { min-height: 100vh; min-height: 100dvh; }

@@ -123,26 +123,19 @@ input, textarea { caret-color: var(--color-accent); }
 .hot .under, .hot .mv, .hot .fx { pointer-events: none; }
 .hot .under { opacity: 0; transition: opacity 120ms; }
 .hot .mv { opacity: 0; transform-box: fill-box; }
-.hot :is(.glow, .glow2, .flip, .stamp, .note, .mb, .pull, .sheet) { opacity: 0; }
+.hot :is(.glow, .glow2, .stamp, .note, .mb, .pull) { opacity: 0; }
 /* 책장: 책 한 권이 빠져나옴 */
 /* 올리면 손가락으로 당기듯 스르륵 나와 멈춰 있고, 떼면 다시 밀려 들어감 */
 .hot .pull { transform: translate(-16px, -3.4px); filter: drop-shadow(2px 3px 2px rgb(60 40 25 / .25)); transition: transform 380ms cubic-bezier(.4,0,.6,1), opacity 120ms linear 360ms; }
 .hot:is(:hover, :focus-visible) .pull { opacity: 1; transform: none; transition: opacity 100ms linear, transform 620ms cubic-bezier(.22,.9,.3,1) 60ms; }
 .hot:is(:hover, :focus-visible) .under, .hot:is(:hover, :focus-visible) .mv { opacity: 1; }
-/* 달력: 맨 앞 장이 고리 쪽으로 들려 올라가며 넘어감 (종이 한 장을 고리에 매달아 위로 접음) */
-.sheet { transform-origin: 0 0; }
-.sheet .pp { fill: #d6c8bc; }
-.sheet .gl { stroke: #c3b1a4; stroke-width: .007; fill: none; opacity: .8; }
-.hot:is(:hover, :focus-visible) .sheet { animation: sheet 2.6s cubic-bezier(.45,.05,.35,1) infinite; }
-.hot:is(:hover, :focus-visible) .sheet .pp { animation: sheetShade 2.6s cubic-bezier(.45,.05,.35,1) infinite; }
-@keyframes sheet {
-  0%, 8% { opacity: 0; transform: none; }
-  12% { opacity: 1; transform: none; }
-  30% { transform: scaleY(.82) skewX(-3deg); }
-  52% { opacity: 1; transform: scaleY(.06) skewX(-8deg); }
-  56%, 100% { opacity: 0; transform: scaleY(.06) skewX(-8deg); }
-}
-@keyframes sheetShade { 0%, 14% { fill: #d6c8bc; } 52%, 100% { fill: #b39e8f; } }
+/* 달력: 읽은 날에 점이 하나씩 찍히고, 오늘 날짜에 펜으로 동그라미 */
+.cal-mark .dot { fill: #8a6a55; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.cal-mark .ring { fill: none; stroke: #5a3f2e; stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.hot:is(:hover, :focus-visible) .cal-mark .dot { animation: calDot 2.8s cubic-bezier(.3,1.4,.5,1) infinite; animation-delay: calc(var(--i) * 140ms); }
+.hot:is(:hover, :focus-visible) .cal-mark .ring { animation: calRing 2.8s cubic-bezier(.5,0,.3,1) infinite; }
+@keyframes calDot { 0% { opacity: 0; transform: scale(0); } 8%, 88% { opacity: .9; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes calRing { 0%, 28% { opacity: 1; stroke-dashoffset: 1; } 58%, 88% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
 /* 액자: 못에 걸려 흔들 */
 .mv.swing { transform-origin: 50% -4%; }
 .hot:is(:hover, :focus-visible) .mv.swing { animation: swing 1.5s ease-in-out infinite; }
@@ -154,13 +147,6 @@ input, textarea { caret-color: var(--color-accent); }
 .glow { fill: url(#lampGlow); mix-blend-mode: screen; }
 .glow2 { fill: #fff3cf; filter: blur(2px); }
 .hot:is(:hover, :focus-visible) :is(.glow, .glow2) { opacity: 1; transition: opacity 260ms ease 80ms; }
-.pg { fill: #fbf9f4; stroke: rgb(120 100 80 / .25); stroke-width: .03; }
-.flip > g > .pg { transform-origin: 0 0; }
-.hot:is(:hover, :focus-visible) .flip { opacity: 1; }
-.flip .pg { opacity: 0; }
-.hot:is(:hover, :focus-visible) .flip .pg { animation: pageflip 1.4s cubic-bezier(.45,0,.35,1) infinite; }
-.hot:is(:hover, :focus-visible) .flip.f2 .pg { animation-delay: .7s; }
-@keyframes pageflip { 0% { transform: scaleX(1); opacity: 0; } 8% { opacity: 1; } 50% { transform: scaleX(.05); fill: #e9e3d8; } 92% { opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
 /* 카운터: 대출 도장 쿵 */
 .ink { fill: none; stroke: #9a4b3a; stroke-width: 2.4; }
 .ink.thin { stroke-width: 1.4; }
@@ -249,10 +235,10 @@ input, textarea { caret-color: var(--color-accent); }
   --cw: calc(var(--h) * var(--spine-scale) * .68);   /* 표지 너비 (높이의 68%) */
 }
 .spine:hover { transform: translateY(-8px); }
-.spine[aria-pressed="true"] { width: var(--cw); transform: translateY(-10px); box-shadow: 0 16px 20px -14px rgb(29 27 24 / .5); opacity: 1; }
+.spine[aria-pressed="true"], .spine[aria-pressed="true"]:hover { width: var(--cw); transform: none; background: none; box-shadow: 6px 0 12px -8px rgb(29 27 24 / .45); opacity: 1; }
 /* 고른 책: 책등이 옆으로 접히고 표지가 앞으로 돌아 나옴 */
 .spine .front { position: absolute; inset: 0; opacity: 0; transform-origin: left center; transform: perspective(520px) rotateY(80deg); transition: transform 420ms cubic-bezier(.4,0,.6,1), opacity 160ms linear 200ms; pointer-events: none; }
-.spine .front .cover { width: 100%; height: 100%; border-radius: 1px 3px 0 0; box-shadow: none; --fs: .82rem; }
+.spine .front .cover { width: 100%; height: 100%; border-radius: 1px 2px 0 0; box-shadow: none; --fs: .82rem; }
 .spine[aria-pressed="true"] .front { opacity: 1; transform: none; transition: transform 620ms cubic-bezier(.2,.8,.25,1) 60ms, opacity 140ms linear 60ms; }
 .spine :is(.t, .lbl, .mark) { transform-origin: right center; transition: opacity 200ms linear 260ms, transform 460ms cubic-bezier(.3,.7,.2,1) 120ms; }
 .spine[aria-pressed="true"] :is(.t, .lbl, .mark) { opacity: 0; transform: scaleX(.15); transition: opacity 140ms linear, transform 380ms cubic-bezier(.4,0,.6,1); }
@@ -285,7 +271,6 @@ input, textarea { caret-color: var(--color-accent); }
   .spine.s1 { box-shadow: inset 0 9px 0 var(--c), inset 0 -34px 0 var(--c); --pad-top: 16px; }
   .spine .lbl { font-size: .46rem; padding: 2px 0 1px; bottom: 4px; left: 2px; right: 2px; }
   .spine:hover { transform: none; }
-  .spine[aria-pressed="true"] { transform: translateY(-8px); }
   .shelf-hint { font-family: var(--font-mono); font-size: .66rem; color: var(--color-muted); text-align: right; margin-top: 6px; }
 }
 @media (min-width: 641px) { .shelf-hint { display: none; } }
@@ -1429,7 +1414,6 @@ const ROOM_PARTS = {
 };
 // 물건마다 다른 움직임. 좌표는 그림 1024×1024 기준
 // part: 누끼 그림을 통째로 움직임 / fx: 그림 위에 얹는 작은 움직임(책장 넘김, 도장, 구슬 등)
-const page = (o, u, v) => `<g transform="matrix(${u[0]},${u[1]},${v[0]},${v[1]},${o[0]},${o[1]})"><path class="pg" d="M0 0 L1 0 L1 1 L0 1Z"/></g>`;
 const ROOM_FX = {
   shelf: {
     // 칸에서 책 한 권이 쏙 빠져나왔다 들어감 (앞면·윗면·옆면으로 그린 상자)
@@ -1441,14 +1425,19 @@ const ROOM_FX = {
   },
   now: {
     fx: `<ellipse class="glow" cx="556" cy="489" rx="62" ry="22"/><ellipse class="glow2" cx="556" cy="436" rx="20" ry="5"/>` +
-        `<g class="flip">${page([500, 492], [30, -3], [20, 14])}</g><g class="flip f2">${page([500, 492], [30, -3], [20, 14])}</g>`,
+        ``,
   },
   ledger: {
     fx: `<g class="stamp"><g transform="translate(300 667) rotate(-14) scale(1 .62)"><circle r="15" class="ink"/><circle r="11" class="ink thin"/><path class="ink thin" d="M-6 0 l4 4 l8 -9"/></g></g>`,
   },
   cal: {
-    // 종이 한 장 (단위 사각형을 달력 앞면에 맞춰 비스듬히 펼침. 위쪽 변이 고리)
-    fx: `<g transform="matrix(59,13,0,71,806,272)"><g class="sheet"><path class="pp" d="M0 0 H1 V1 H0Z"/><path class="gl" d="M0 0.360 H1"/><path class="gl" d="M0 0.520 H1"/><path class="gl" d="M0 0.680 H1"/><path class="gl" d="M0 0.840 H1"/><path class="gl" d="M0.143 .2 V1"/><path class="gl" d="M0.286 .2 V1"/><path class="gl" d="M0.429 .2 V1"/><path class="gl" d="M0.571 .2 V1"/><path class="gl" d="M0.714 .2 V1"/><path class="gl" d="M0.857 .2 V1"/></g></g>`,
+    // 달력 앞면 칸 위치 (칸 c, 줄 r → 그림 좌표). 앞면은 위 변 (806,272)–(865,285), 높이 71
+    fx: (() => {
+      const at = (c, r) => [806 + 59 * (c + .5) / 7, 272 + 13 * (c + .5) / 7 + 71 * (.42 + r * .17)];
+      const dots = [[1, 0], [2, 0], [4, 0], [5, 1], [0, 2], [1, 2]].map(([c, r], i) => { const [x, y] = at(c, r); return `<circle class="dot" style="--i:${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6"/>`; }).join("");
+      const [x, y] = at(3, 2);
+      return `<g class="cal-mark">${dots}<path class="ring" pathLength="1" d="M${x + 5.5} ${y - 1} C${x + 5} ${y - 6} ${x - 5} ${y - 6.5} ${x - 5.5} ${y - 1} C${x - 6} ${y + 4.5} ${x + 4} ${y + 6.5} ${x + 5.5} ${y + 1.5} L${x + 4.5} ${y - 3}"/></g>`;
+    })(),
   },
   quote: { move: "swing", under: true },
   wish: {

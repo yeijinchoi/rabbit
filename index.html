@@ -119,6 +119,8 @@ input, textarea { caret-color: var(--color-accent); }
 .stage.leaving .stage-top, .stage.leaving .hint { opacity: 0; }
 .hot { cursor: pointer; outline: none; }
 .hot .hit { fill: transparent; }
+.hot .under { pointer-events: none; opacity: 0; transition: opacity 160ms var(--ease); }
+.hot:hover .under, .hot:focus-visible .under, .stage.leaving .hot.picked .under { opacity: 1; }
 .hot .lift { pointer-events: none; opacity: 0; transition: opacity 160ms var(--ease), transform 420ms var(--ease), filter 420ms var(--ease); }
 .hot:hover .lift, .hot:focus-visible .lift { opacity: 1; transform: translateY(-9px); filter: drop-shadow(0 10px 8px rgb(60 40 25 / .22)) brightness(1.03); }
 
@@ -1346,23 +1348,24 @@ const ROOM_SHAPES = {
   ledger: [[42,626],[108,596],[412,700],[410,852],[332,890],[44,772]],
   add: [[784,710],[898,672],[950,688],[950,846],[835,888],[784,862]],
 };
-// 물건 누끼(room/이름.webp)가 놓일 자리 [x, y, 너비, 높이] — 그림을 1024×1024로 봤을 때 기준
+// 물건 누끼(room/이름.webp) 자리 [x, y, 너비, 높이], 그 밑을 메우는 빈 바닥(room/이름-under.webp) 자리 [x, y, 너비, 높이]
+// 좌표는 그림을 1024×1024로 봤을 때 기준
 const ROOM_PARTS = {
-  shelf: [65.0,183.5,261.0,451.0],
-  wish: [804.0,366.0,134.5,138.5],
-  quote: [886.0,270.0,68.5,118.5],
-  cal: [802.0,260.0,66.5,100.5],
-  year: [752.0,499.0,228.5,180.0],
-  now: [364.0,417.5,266.5,249.0],
-  ledger: [41.0,596.5,368.0,300.0],
-  add: [783.0,673.5,168.0,212.0],
+  shelf: [65.0,183.5,261.0,451.0,57.0,175.5,277.0,467.0],
+  wish: [804.0,366.0,134.5,138.5,796.0,358.0,150.5,154.5],
+  quote: [886.0,270.0,68.5,118.5,878.0,262.0,84.5,134.5],
+  cal: [802.0,260.0,66.5,100.5,794.0,252.0,82.5,116.5],
+  year: [752.0,499.0,228.5,180.0,744.0,491.0,244.5,196.0],
+  now: [364.0,417.5,266.5,249.0,356.0,409.5,282.5,265.0],
+  ledger: [41.0,596.5,368.0,300.0,33.0,588.5,384.0,316.0],
+  add: [783.0,673.5,168.0,212.0,775.0,665.5,184.0,228.0],
 };
 function renderRoom() {
   let hots = "", pills = "";
   for (const [key, pts] of Object.entries(ROOM_SHAPES)) {
     const s = ROOM_SPOTS.find((x) => x.key === key), part = ROOM_PARTS[key];
     const pp = pts.map((p) => p.join(",")).join(" ");
-    const lift = part ? `<image class="lift" href="room/${key}.webp" x="${part[0]}" y="${part[1]}" width="${part[2]}" height="${part[3]}"/>` : "";
+    const lift = part ? `<image class="under" href="room/${key}-under.webp" x="${part[4]}" y="${part[5]}" width="${part[6]}" height="${part[7]}"/><image class="lift" href="room/${key}.webp" x="${part[0]}" y="${part[1]}" width="${part[2]}" height="${part[3]}"/>` : "";
     hots += `<g class="hot" data-go="${key}" tabindex="0" role="link" aria-label="${s.name} — ${s.desc}">${lift}<polygon class="hit" points="${pp}"/></g>`;
     const top = Math.min(...pts.map((p) => p[1]));
     const xs = pts.filter((p) => p[1] < top + 40).map((p) => p[0]);

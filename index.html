@@ -290,7 +290,7 @@ input, textarea { caret-color: var(--color-accent); }
 .spine[aria-pressed="true"] .front { opacity: 1; transform: none; transition: transform 620ms cubic-bezier(.2,.8,.25,1) 60ms, opacity 140ms linear 60ms; }
 .spine :is(.t, .lbl, .mark) { transform-origin: right center; transition: opacity 200ms linear 260ms, transform 460ms cubic-bezier(.3,.7,.2,1) 120ms; }
 .spine[aria-pressed="true"] :is(.t, .lbl, .mark) { opacity: 0; transform: scaleX(.15); transition: opacity 140ms linear, transform 380ms cubic-bezier(.4,0,.6,1); }
-.spine .t { position: absolute; top: var(--pad-top, 14px); bottom: var(--lbl-h, 40px); left: 0; right: 0; writing-mode: vertical-rl; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; overflow: hidden; }
+.spine .t { position: absolute; top: var(--pad-top, 14px); bottom: var(--lbl-h, 40px); left: 0; right: 0; writing-mode: vertical-rl; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; }
 .spine .t b { font-size: var(--fs); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; font-weight: 800; letter-spacing: -.02em; }
 .spine .t small { font-size: max(.52rem, calc(var(--fs) * .4)); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spine .lbl { position: absolute; left: 2px; right: 2px; bottom: 5px; background: var(--color-label); color: var(--color-text); border-radius: 2px; padding: 3px 0 2px; font-family: var(--font-mono); font-size: clamp(.4rem, calc(var(--w) * .22), .54rem); line-height: 1.25; letter-spacing: -.04em; white-space: nowrap; text-align: center; overflow: hidden; box-shadow: 0 0 0 1px rgb(0 0 0 / .06); }

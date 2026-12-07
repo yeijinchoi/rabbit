@@ -223,10 +223,10 @@ input, textarea { caret-color: var(--color-accent); }
 @media (max-width: 920px) { .shelf-area { grid-template-columns: minmax(0, 1fr); } }
 .shelf { min-width: 0; overflow: hidden; padding-top: 24px; margin-top: -24px; }
 .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
-.pill { min-height: 34px; padding: 0 var(--space-3); border-radius: 99px; border: 1px solid var(--color-rule-strong); background: transparent; font-size: .82rem; color: var(--color-text-2); }
+.pill { min-height: 34px; padding: 0 var(--space-3); border-radius: 99px; border: 0; background: var(--color-card); box-shadow: var(--shadow-soft); font-size: .82rem; color: var(--color-text-2); }
 .pill[aria-pressed="true"] { background: var(--color-text); border-color: var(--color-text); color: var(--paper-0); }
 .pill .n { font-family: var(--font-mono); font-size: .7rem; opacity: .7; margin-left: 3px; }
-.sel { min-height: 34px; border-radius: 99px; border: 1px solid var(--color-rule-strong); background: transparent; padding: 0 var(--space-3); font-size: .8rem; font-family: var(--font-mono); }
+.sel { min-height: 34px; border-radius: 99px; border: 0; background: var(--color-card); box-shadow: var(--shadow-soft); padding: 0 var(--space-3); font-size: .8rem; font-family: var(--font-body); }
 
 /* 책등: 줄마다 가는 선 위에 서 있음. 높이·너비·글꼴이 책마다 다름 */
 .row { position: relative; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--color-text); padding-top: var(--space-8); }
@@ -239,12 +239,12 @@ input, textarea { caret-color: var(--color-accent); }
 }
 .spine:hover { transform: translateY(-8px); }
 .spine[aria-pressed="true"] { transform: translateY(-22px); box-shadow: 0 14px 18px -12px rgb(29 27 24 / .55); }
-.spine .t { position: absolute; top: var(--pad-top, 14px); bottom: var(--lbl-h, 48px); left: 0; right: 0; writing-mode: vertical-rl; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; overflow: hidden; }
+.spine .t { position: absolute; top: var(--pad-top, 14px); bottom: var(--lbl-h, 40px); left: 0; right: 0; writing-mode: vertical-rl; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; overflow: hidden; }
 .spine .t b { font-size: var(--fs); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; font-weight: 800; letter-spacing: -.02em; }
 .spine .t small { font-size: max(.52rem, calc(var(--fs) * .4)); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.spine .lbl { position: absolute; left: 3px; right: 3px; bottom: 6px; background: var(--color-label); color: var(--color-text); border-radius: 2px; padding: 3px 0 2px; font-family: var(--font-mono); font-size: .54rem; line-height: 1.25; letter-spacing: -.02em; text-align: center; overflow: hidden; box-shadow: 0 0 0 1px rgb(0 0 0 / .06); }
+.spine .lbl { position: absolute; left: 2px; right: 2px; bottom: 5px; background: var(--color-label); color: var(--color-text); border-radius: 2px; padding: 3px 0 2px; font-family: var(--font-mono); font-size: clamp(.4rem, calc(var(--w) * .22), .54rem); line-height: 1.25; letter-spacing: -.04em; white-space: nowrap; text-align: center; overflow: hidden; box-shadow: 0 0 0 1px rgb(0 0 0 / .06); }
 .spine .mark { display: none; }
-.spine.is-reading .mark { display: block; position: absolute; top: -1px; right: 5px; width: 6px; height: 38px; background: var(--color-accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); z-index: 1; }
+.spine.is-reading .mark { display: block; position: absolute; top: -1px; right: 2px; width: 4px; height: 26px; background: var(--color-accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); z-index: 1; }
 .spine.is-wish { opacity: .45; }
 /* 책등 디자인 다섯 가지 (책마다 자동으로 하나) */
 .spine.s0 .t b { font-family: var(--font-body); font-weight: 900; }
@@ -897,7 +897,7 @@ function renderShelf() {
     const avail = box.clientWidth;
     const items = books.map((b) => {
       const hs = hash(b.title + b.author);
-      const w = Math.round(Math.max(30, Math.min(64, 24 + (Number(b.pages) || 220) / 11)) * (small ? .66 : .82));
+      const w = Math.round(Math.max(22, Math.min(40, 15 + (Number(b.pages) || 220) / 20)) * (small ? .85 : 1));   // 책등 두께: 쪽수에 비례
       return { b, w, hs };
     });
     let rows = [[]];
@@ -917,11 +917,11 @@ function renderShelf() {
       const g = genreOf(b.genre), [c1, c2] = callNo(b);
       const style = b.cover ? "has-img" : "s" + (hs % 5);
       const h = 220 + (hs % 9) * 9;
-      const fs = Math.max(10, Math.min(22, w * .4));
+      const fs = Math.max(9, Math.min(15, w * .42));
       const cls = ["spine", style, b.status === "reading" ? "is-reading" : "", b.status === "wish" ? "is-wish" : ""].join(" ");
       const img = b.cover ? `;--img:url('${encodeURI(b.cover).replace(/'/g, "%27")}')` : "";
       return `<button class="${cls}" type="button" data-sel="${esc(b.id)}" aria-pressed="${ui.selId === b.id}" style="--c:${g.color};--w:${w}px;--h:${h}px;--fs:${fs}px${esc(img)}" aria-label="${esc(b.title)}, ${esc(statusName(b.status))}" title="${esc(b.title)}">
-        <span class="mark"></span><span class="t"><b>${esc(b.title)}</b>${w >= 48 && b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="lbl">${esc(c1)}<br>${esc(c2)}</span></button>`;
+        <span class="mark"></span><span class="t"><b>${esc(b.title)}</b>${w >= 34 && b.author ? `<small>${esc(b.author)}</small>` : ""}</span><span class="lbl">${esc(c1)}<br>${esc(c2)}</span></button>`;
     }).join("")}</div>`).join("")
       + (small && items.length > 6 ? `<div class="shelf-hint">← 옆으로 넘겨 보세요 →</div>` : "")
       + (!small && hidden ? `<div class="shelf-more"><button class="link" type="button" id="shelfAll">${ui.shelfAll ? "책장 접기" : `책장 전체 보기 (+${hidden}권)`}</button></div>` : "");

@@ -194,6 +194,14 @@ input, textarea { caret-color: var(--color-accent); }
 .tip span { color: #c9c2b6; font-size: 11.5px; }
 .tip.show { opacity: 1; transform: translate(-50%, calc(-100% - 10px)); }
 .stage.leaving .tip { opacity: 0; }
+/* 휴대폰·태블릿(마우스 없음): 물건마다 이름표가 늘 떠 있음. 위치는 ROOM_SPOTS의 m(그림 1024 기준) */
+.mtip { display: none; }
+@media (hover: none) {
+  .mtip { display: block; pointer-events: auto; cursor: pointer; position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: -.01em; color: #fff; background: rgb(29 27 24 / .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgb(29 27 24 / .12); transition: opacity 360ms var(--ease); }
+  .mtip::after { content: ""; position: absolute; left: 50%; bottom: -4px; margin-left: -4px; border: 4px solid transparent; border-bottom: 0; border-top-color: rgb(29 27 24 / .62); }   /* 말풍선 꼬리 */
+  .tip { display: none; }
+  .stage.leaving .mtip { opacity: 0; }
+}
 @media (max-width: 640px) { .tip span { display: none; } }
 .ticket { filter: drop-shadow(0 1px 1px rgb(40 32 24 / .06)) drop-shadow(0 5px 12px rgb(40 32 24 / .07)); }
 .card-id { --cut: 55px; position: relative; display: grid; grid-template-columns: auto auto; gap: 2px var(--space-5); align-items: end; background: var(--color-card); border-radius: var(--radius-md); padding: 10px 16px 10px; -webkit-mask: radial-gradient(circle 6px at 0 var(--cut), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% var(--cut), #0000 97%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 6px at 0 var(--cut), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% var(--cut), #0000 97%, #000) right / 51% 100% no-repeat; }
@@ -1661,14 +1669,14 @@ $("#printBtn").addEventListener("click", () => { $("#setDlg").close(); window.pr
    물건을 누르면 해당 기능으로 이동. 좌표는 (x, y, z) 칸 단위.
    x = 오른쪽 벽을 따라, y = 왼쪽 벽을 따라, z = 높이 */
 const ROOM_SPOTS = [
-  { key: "shelf",  n: 1, name: "책장",            desc: "꽂아 둔 책 모두 보기" },
-  { key: "year",   n: 2, name: "올해의 기록",     desc: "다 읽은 책만큼 구슬이 쌓여요" },
-  { key: "now",    n: 3, name: "지금 읽는 책",    desc: "책상 위 펼친 책" },
-  { key: "wish",   n: 4, name: "읽고 싶은 책",    desc: "게시판 메모지" },
-  { key: "quote",  n: 5, name: "마음에 남은 문장", desc: "액자 속 한 문장" },
-  { key: "cal",    n: 6, name: "독서 달력",       desc: "다 읽은 날 도장" },
-  { key: "ledger", n: 7, name: "도서 대장",       desc: "전체 목록" },
-  { key: "add",    n: 8, name: "책 꽂기",         desc: "북카트에 새 책 싣기" },
+  { key: "shelf",  n: 1, name: "책장",            desc: "꽂아 둔 책 모두 보기", short: "책장", m: [196, 380] },
+  { key: "year",   n: 2, name: "올해의 기록",     desc: "다 읽은 책만큼 구슬이 쌓여요", short: "올해의 기록", m: [866, 560] },
+  { key: "now",    n: 3, name: "지금 읽는 책",    desc: "책상 위 펼친 책", short: "읽는 책", m: [482, 515] },
+  { key: "wish",   n: 4, name: "읽고 싶은 책",    desc: "게시판 메모지", short: "읽고 싶은 책", m: [871, 440] },
+  { key: "quote",  n: 5, name: "마음에 남은 문장", desc: "액자 속 한 문장", short: "문장", m: [920, 330] },
+  { key: "cal",    n: 6, name: "독서 달력",       desc: "다 읽은 날 도장", short: "달력", m: [835, 236] },
+  { key: "ledger", n: 7, name: "도서 대장",       desc: "전체 목록", short: "도서 대장", m: [226, 742] },
+  { key: "add",    n: 8, name: "책 꽂기",         desc: "북카트에 새 책 싣기", short: "책 꽂기", m: [867, 782] },
 ];
 // 방 그림(room.webp) 위 물건 영역. 좌표는 그림 픽셀 기준(ROOM_W × ROOM_H).
 // 그림을 바꾸면 이 숫자만 새 그림에 맞게 고치면 돼요. 뒤에 오는 것이 위에 놓여요.
@@ -1759,6 +1767,7 @@ function renderRoom() {
     const top = Math.min(...pts.map((p) => p[1]));
     const xs = pts.filter((p) => p[1] < top + 40).map((p) => p[0]);
     const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
+    if (s.m) pills += `<div class="mtip" data-go="${key}" style="left:${(s.m[0] / ROOM_W * 100).toFixed(2)}%;top:${(s.m[1] / ROOM_H * 100).toFixed(2)}%">${s.short || s.name}</div>`;   // 휴대폰: 늘 떠 있는 이름표
     pills += `<div class="tip" id="tip-${key}" style="left:${(cx / ROOM_W * 100).toFixed(2)}%;top:${(top / ROOM_H * 100).toFixed(2)}%"><b>${s.name}</b><span>${s.desc}</span></div>`;
   }
   $("#room").innerHTML = `<div class="room-box"><img src="${ROOM_IMG}" alt="" width="${ROOM_W}" height="${ROOM_H}" decoding="async"><svg viewBox="0 0 ${ROOM_W} ${ROOM_H}" role="group" aria-label="도서실 — 물건을 눌러 이동하세요"><defs><filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7b0" stop-opacity="0"/></radialGradient></defs>${hots}</svg><div class="tips" aria-hidden="true">${pills}</div></div>`;

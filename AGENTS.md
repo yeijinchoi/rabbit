@@ -52,7 +52,7 @@ AGENTS.md              이 파일
    - 그리기: `render()`가 전부 호출 → `renderRoom/Shelf/Reader/Year/Now/Wish/Quote/Cal/Ledger/Print`
    - 책 검색: `searchBooks()` → `fromYes24()`(시트 모드일 때 `callSheet({action:"search"})`로 Code.gs가 대신 물어봄), `fromData4Library()`(정보나루 srchBooks), `fromNlk()`(국립중앙도서관 seoji). ISBN으로 합침. `canSearch()`로 검색 가능 여부
    - 책 편집: `openEdit()`, `openView()`, 설정: `openSettings()`
-   - 3D 방: `ROOM_SPOTS`(물건 이름·설명), `ROOM_SHAPES`(클릭 영역 다각형), `ROOM_PARTS`(누끼 위치 `[x,y,w,h, underX,underY,underW,underH]`), `ROOM_FX`(물건별 움직임) — 좌표는 1024×1024 기준
+   - 3D 방: `ROOM_SPOTS`(물건 이름·설명, 휴대폰 이름표 `short`·위치 `m`), `ROOM_SHAPES`(클릭 영역 다각형), `ROOM_PARTS`(누끼 위치 `[x,y,w,h, underX,underY,underW,underH]`), `ROOM_FX`(물건별 움직임) — 좌표는 1024×1024 기준
    - 화면 이동: `PAGE_ORDER = ["shelf","now","wish","year","quote","cal","ledger"]`, 주소 끝 `#shelf` 등. `goTo()`, `showPage()`(방에서 물건 쪽으로 확대하며 이동), `showRoom()`, 브라우저 뒤로 가기·Esc 지원
    - 클릭 처리: `document`에 이벤트 위임. `data-go`, `data-sel`, `data-edit`, `data-view`, `data-add`, `data-filter` 등 data 속성으로 동작
    - `demoBooks()` — 예시 책 (`demo: true`, 시트 목록에서 제외)
@@ -90,7 +90,7 @@ AGENTS.md              이 파일
 - **카드·버튼:** **테두리선 없이 아주 옅은 그림자**(`--shadow-soft`). 진한 그림자·두꺼운 테두리 금지.
 - **분위기:** 모던하고 아기자기. **직선과 곡선을 섞기**(전부 둥글게 하지 말 것). **식물·화분 그림/아이콘 금지.** 이모지 장식 금지.
 - **움직임:** 짧고 자연스럽게(`--ease`). 과하게 흔들리거나 튀는 애니메이션 금지. `prefers-reduced-motion`이면 움직임 끔(`calm()`).
-- **첫 화면:** 화면 정중앙에 3D 도서실만. 물건에 올리면 검정 알약 설명(`.tip`) + 물건별 움직임, 누르면 그쪽으로 다가가며 페이지 이동.
+- **첫 화면:** 화면 정중앙에 3D 도서실만. 물건에 올리면 검정 알약 설명(`.tip`) + 물건별 움직임, 누르면 그쪽으로 다가가며 페이지 이동. 마우스가 없는 기기(휴대폰·태블릿)는 반투명 말풍선 이름표(`.mtip`)가 늘 떠 있고 눌러도 이동함 — 이름표끼리 겹치지 않게 `m` 위치를 정할 것.
 - **휴대폰:** 모든 화면이 390px 너비에서 깨지지 않을 것. 버튼은 손가락으로 누르기 충분한 크기(44px 이상).
 
 ## 7. 반드시 지킬 것 (체크리스트)

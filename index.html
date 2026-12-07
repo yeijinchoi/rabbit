@@ -445,6 +445,7 @@ dialog::backdrop { background: rgb(29 27 24 / .5); }
 .login .msg { margin: 0; min-height: 1.3em; font-size: .82rem; color: var(--color-danger); }
 .login .msg.info { color: var(--color-text-2); }
 .login .btn { width: 100%; justify-content: center; min-height: 46px; }
+.login .demo-note { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-accent-tint); font-size: .82rem; line-height: 1.55; color: var(--color-text); }
 .login .fine { margin: 0; font-size: .74rem; color: var(--color-muted); line-height: 1.5; }
 .key-lock { display: flex; gap: var(--space-3); align-items: flex-start; font-size: .84rem; color: var(--color-text-2); line-height: 1.55; }
 .key-lock svg { flex: none; margin-top: 2px; }
@@ -779,6 +780,7 @@ hr.rule { border: 0; border-top: 1px dashed var(--color-rule-strong); margin: va
   <form class="login" id="loginForm" novalidate>
     <h2 id="loginTitle">내 책장 열기</h2>
     <p class="sub">학번과 비밀번호로 들어가면 기록이 학교 구글 시트에 저장돼요. 어느 컴퓨터에서든 이어서 쓸 수 있어요.</p>
+    <p class="demo-note" id="demoNote" hidden><b>체험용 사이트예요.</b> 아무 숫자 5자리(예: 12345)와 비밀번호 4자리를 정해서 들어와 보세요. 처음 쓰는 번호면 새 책장이 만들어져요.</p>
     <div class="field">
       <label for="l-id">학번</label>
       <input id="l-id" inputmode="numeric" autocomplete="username" maxlength="8" placeholder="예) 20315">
@@ -940,6 +942,7 @@ function openLogin(msg) {
   const d = $("#loginDlg");
   $("#loginMsg").textContent = msg || "";
   $("#loginMsg").className = "msg" + (msg ? " info" : "");
+  $("#demoNote").hidden = !/(^|\.)jeanychoi\.com$/.test(location.hostname);   // 포트폴리오 체험 사이트에서만 안내
   if (cloud.id) { $("#l-id").value = cloud.id; $("#l-id").readOnly = true; }
   if (!d.open) d.showModal();
   (cloud.id ? $("#l-pin") : $("#l-id")).focus();

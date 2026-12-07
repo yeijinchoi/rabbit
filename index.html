@@ -123,7 +123,7 @@ input, textarea { caret-color: var(--color-accent); }
 .hot .under, .hot .mv, .hot .fx { pointer-events: none; }
 .hot .under { opacity: 0; transition: opacity 120ms; }
 .hot .mv { opacity: 0; transform-box: fill-box; }
-.hot :is(.glow, .glow2, .stamp, .note, .mb, .pull) { opacity: 0; }
+.hot :is(.glow, .glow2, .stamp, .mb, .pull) { opacity: 0; }
 /* 책장: 책 한 권이 빠져나옴 */
 /* 올리면 손가락으로 당기듯 스르륵 나와 멈춰 있고, 떼면 다시 밀려 들어감 */
 .hot .pull { transform: translate(-16px, -3.4px); filter: drop-shadow(2px 3px 2px rgb(60 40 25 / .25)); transition: transform 380ms cubic-bezier(.4,0,.6,1), opacity 120ms linear 360ms; }
@@ -154,9 +154,10 @@ input, textarea { caret-color: var(--color-accent); }
 .hot:is(:hover, :focus-visible) .stamp { animation: stamp 1.8s cubic-bezier(.2,.8,.3,1) infinite; }
 @keyframes stamp { 0% { opacity: 0; transform: scale(1.9); } 18% { opacity: .9; transform: scale(.96); } 26% { transform: scale(1); } 80% { opacity: .85; } 100% { opacity: 0; transform: scale(1); } }
 /* 게시판: 새 메모가 날아와 꽂힘 */
-.note { transform-box: fill-box; transform-origin: 50% 10%; }
-.hot:is(:hover, :focus-visible) .note { animation: note 1.8s cubic-bezier(.2,.9,.3,1.2) infinite; }
-@keyframes note { 0% { opacity: 0; transform: translate(26px, -40px) rotate(-24deg); } 30% { opacity: 1; transform: none; } 38% { transform: rotate(4deg); } 46%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* 게시판: 큰 메모지에 읽고 싶은 책 목록이 한 줄씩 손글씨로 적힘 */
+.memo-ink path { fill: none; stroke: #5a3f2e; stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.hot:is(:hover, :focus-visible) .memo-ink path { animation: memoInk 3.6s linear infinite; animation-delay: calc(var(--i) * 220ms); }
+@keyframes memoInk { 0% { opacity: 1; stroke-dashoffset: 1; } 12%, 85% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
 /* 유리병: 구슬 퐁당 */
 .mb { transform-box: fill-box; }
 .hot:is(:hover, :focus-visible) .mb { animation: marble 1.5s cubic-bezier(.55,0,.6,1.4) infinite; animation-delay: calc(var(--i) * 160ms); }
@@ -1441,7 +1442,16 @@ const ROOM_FX = {
   },
   quote: { move: "swing", under: true },
   wish: {
-    fx: `<g class="note"><polygon points="820,452 843,458 843,481 820,475" fill="#efe4d6" stroke="rgb(0 0 0 / .08)"/><circle cx="831.5" cy="457" r="2.6" fill="#6b4a33"/></g>`,
+    // 큰 메모지(왼쪽 위 817,384 / 기울기 .254) 위에 체크 표시와 줄글이 차례로 적힘
+    fx: (() => {
+      const y = (x, i) => (384 + (x - 817.5) * .254 + 14 + i * 8).toFixed(1);
+      return `<g class="memo-ink">` + [16, 12, 18, 9].map((len, i) => {
+        const x0 = 828, x1 = x0 + len, w = (x) => (Math.sin(x * 1.7 + i) * .5).toFixed(2);
+        let d = `M${x0} ${y(x0, i)}`;
+        for (let x = x0 + 2; x <= x1; x += 2) d += ` L${x} ${(+y(x, i) + +w(x)).toFixed(1)}`;
+        return `<path style="--i:${i * 2}" pathLength="1" d="M821 ${y(821, i) - 1.5} l1.6 1.8 l3 -3.6"/><path style="--i:${i * 2 + 1}" pathLength="1" d="${d}"/>`;
+      }).join("") + `</g>`;
+    })(),
   },
   year: {
     fx: `<clipPath id="jarClip"><path d="M895 440 H945 V560 Q920 585 895 560Z"/></clipPath><g clip-path="url(#jarClip)">` +

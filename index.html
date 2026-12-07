@@ -336,6 +336,8 @@ input, textarea { caret-color: var(--color-accent); }
 .shelf-empty { display: grid; place-items: center; min-height: 280px; text-align: center; color: var(--color-muted); padding: var(--space-6); border-bottom: 1px solid var(--color-text); }
 .shelf-empty h3 { font-family: var(--font-display); color: var(--color-text); font-size: 1.3rem; margin: 0 0 var(--space-2); }
 .shelf-empty p { margin: 0 0 var(--space-4); }
+.spinner { display: block; width: 28px; height: 28px; margin: 0 auto var(--space-3); border-radius: 50%; border: 2.5px solid var(--color-accent-tint); border-top-color: var(--color-accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .shelf-empty .row-btns { display: flex; gap: var(--space-2); justify-content: center; flex-wrap: wrap; }
 
 /* 표지: 사진 또는 자동 생성 */
@@ -1024,7 +1026,12 @@ async function demoLogin() {
     return true;
   } catch (e) { return false; }
 }
+// 시트에서 책을 받아 오는 동안은 cloud.loading = true → 책장에 '불러오는 중' 표시
 async function startCloud() {
+  cloud.loading = true;
+  try { await openCloud(); } finally { cloud.loading = false; render(); }
+}
+async function openCloud() {
   const ses = sesGet();
   if (!ses) { if (!(DEMO && await demoLogin())) openLogin(); return; }
   try {
@@ -1156,7 +1163,7 @@ function renderFilters() {
   const items = [{ id: "all", name: "전체" }, ...CONFIG.statuses];
   $("#filters").innerHTML = items.map((s) => {
     const n = s.id === "all" ? state.books.length : state.books.filter((b) => b.status === s.id).length;
-    return `<button class="pill" type="button" data-filter="${s.id}" aria-pressed="${ui.filter === s.id}">${esc(s.name)}<span class="n">${n}</span></button>`;
+    return `<button class="pill" type="button" data-filter="${s.id}" aria-pressed="${ui.filter === s.id}">${esc(s.name)}${cloud.loading ? "" : `<span class="n">${n}</span>`}</button>`;   // 불러오는 중엔 숫자(0)를 숨김
   }).join("") + (years.length ? `<select class="sel" id="yearSel" aria-label="연도"><option value="all">모든 해</option>${years.map((y) => `<option ${ui.year === y ? "selected" : ""}>${y}</option>`).join("")}</select>` : "");
 }
 
@@ -1183,7 +1190,9 @@ function renderShelf() {
   $("#shelfCount").textContent = state.books.length ? `[${pad(books.length)}]` : "";
   if (!state.books.length) {
     $("#reader").hidden = true;
-    box.innerHTML = !storageOk
+    box.innerHTML = cloud.loading
+      ? `<div class="shelf-empty" role="status"><div><span class="spinner" aria-hidden="true"></span><p>책을 불러오는 중이에요…</p></div></div>`
+      : !storageOk
       ? `<div class="shelf-empty"><div><h3>기록을 불러오지 못했어요</h3><p>브라우저가 저장소를 막고 있을 수 있어요. 시크릿 창이라면 일반 창으로 다시 열어 주세요.</p><div class="row-btns"><button class="btn" type="button" data-open-settings>백업 파일 불러오기</button></div></div></div>`
       : `<div class="shelf-empty"><div><h3>아직 빈 책장이에요</h3><p>요즘 읽는 책부터 한 권 꽂아 볼까요? 제목만 치면 도서관에서 표지를 찾아 줘요.</p><div class="row-btns"><button class="btn btn-ink" type="button" data-add>첫 책 꽂기</button><button class="btn" type="button" id="loadDemo">예시 책으로 둘러보기</button></div></div></div>`;
     return;
@@ -1837,7 +1846,7 @@ function zoomTransform(key) {
 
 function showPage(key) {
   const has = state.books.length > 0;
-  if (!has && key !== "shelf") { key = "shelf"; history.replaceState(null, "", "#shelf"); showBanner("info", "아직 꽂힌 책이 없어요. 먼저 책장에 책을 꽂아 보세요.", true); }
+  if (!has && key !== "shelf" && !cloud.loading) { key = "shelf"; history.replaceState(null, "", "#shelf"); showBanner("info", "아직 꽂힌 책이 없어요. 먼저 책장에 책을 꽂아 보세요.", true); }
   const from = view.page;
   const reveal = (cls) => {
     $("#stage").hidden = true;
